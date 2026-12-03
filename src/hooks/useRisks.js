@@ -14,16 +14,23 @@ export function useRisks(filters = {}) {
   const fetchRisks = useCallback(async () => {
     if (!organization?.id) { setLoading(false); return }
     setLoading(true)
-    let query = supabase
-      .from('risks')
-      .select('*')
-      .eq('org_id', organization.id)
-      .order('inherent_score', { ascending: false })
-    if (filters.status)         query = query.eq('status', filters.status)
-    if (filters.category)       query = query.eq('category', filters.category)
-    if (filters.workflow_state) query = query.eq('workflow_state', filters.workflow_state)
-    if (filters.search)         query = query.ilike('title', `%${filters.search}%`)
-    const { data, error } = await query
+    const build = (columns) => {
+      let query = supabase
+        .from('risks')
+        .select(columns)
+        .eq('org_id', organization.id)
+        .order('inherent_score', { ascending: false })
+      if (filters.status)         query = query.eq('status', filters.status)
+      if (filters.category)       query = query.eq('category', filters.category)
+      if (filters.workflow_state) query = query.eq('workflow_state', filters.workflow_state)
+      if (filters.search)         query = query.ilike('title', `%${filters.search}%`)
+      return query
+    }
+    // Each risk's framework requirements ride along (register filter, triage
+    // matching). If they cannot be read — a database without risk_requirements —
+    // the register still lists every risk rather than showing none.
+    let { data, error } = await build('*, risk_requirements(framework, requirement_id)')
+    if (error) ({ data, error } = await build('*'))
     if (!error) setRisks(data || [])
     setLoading(false)
   }, [organization?.id, filters.status, filters.category, filters.workflow_state, filters.search])
@@ -32,7 +39,7 @@ export function useRisks(filters = {}) {
 
   const createRisk = async (data) => {
     // Strip generated columns — Postgres computes these automatically
-    const { risk_score, inherent_score, residual_score, ...cleanData } = data
+    const { risk_score, inherent_score, residual_score, risk_requirements, ...cleanData } = data
     const payload = {
       ...cleanData,
       org_id: organization.id,
@@ -51,7 +58,7 @@ export function useRisks(filters = {}) {
   }
 
   const updateRisk = async (id, updates, performedBy) => {
-    const { risk_score, inherent_score, residual_score, ...cleanUpdates } = updates
+    const { risk_score, inherent_score, residual_score, risk_requirements, ...cleanUpdates } = updates
     const payload = { ...cleanUpdates, updated_at: new Date().toISOString() }
     if (updates.inherent_likelihood || updates.inherent_impact) {
       const risk = risks.find(r => r.id === id)

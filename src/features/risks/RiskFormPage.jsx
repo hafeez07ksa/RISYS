@@ -3,6 +3,8 @@ import { LeaveGuardRegion } from '@/components/layout/LeaveGuard'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Info, Check, AlertTriangle, Lightbulb } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { RequirementsField } from './RiskRequirements'
+import { saveRiskRequirements } from '@/hooks/useRiskRequirements'
 import { useRisks } from '@/hooks/useRisks'
 import { useAuth } from '@/hooks/useAuth'
 import { usePeople } from '@/hooks/usePeople'
@@ -134,6 +136,9 @@ export function RiskFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [touched, setTouched] = useState(false)
+  // Framework requirements: saved through set_risk_requirements() after the risk.
+  const [refs, setRefs] = useState([])
+  const [refsTouched, setRefsTouched] = useState(false)
 
   const [form, setForm] = useState({
     title: '', cause: '', event: '', impact_statement: '',
@@ -145,6 +150,12 @@ export function RiskFormPage() {
     owner_id: user?.id || '', assigned_to: '', reviewer_id: '', approver_id: '',
     review_frequency: 'Quarterly', review_date: '',
   })
+
+  useEffect(() => {
+    if (!isEdit) return
+    supabase.from('risk_requirements').select('framework, requirement_id').eq('risk_id', id)
+      .then(({ data }) => setRefs(data || []))
+  }, [id, isEdit])
 
   // Load the existing record when editing.
   useEffect(() => {
@@ -195,15 +206,18 @@ export function RiskFormPage() {
         review_date: form.review_date || null,
         identified_date: form.identified_date || null,
         source: form.source || null,
+        framework_ref: form.framework_ref?.trim() || null,
         likelihood: form.inherent_likelihood,
         impact: form.inherent_impact,
       }
       if (isEdit) {
         await updateRisk(id, payload, user?.id)
+        if (refsTouched) await saveRiskRequirements(id, refs)
         await logAudit(organization?.id, AUDIT.RISK_UPDATED, 'risk', id, payload.title)
         navigate(`/app/risks/${id}`)
       } else {
         const risk = await createRisk({ ...payload, status: 'open', workflow_state: 'draft', created_by: user?.id })
+        if (refs.length) await saveRiskRequirements(risk.id, refs)
         await logAudit(organization?.id, AUDIT.RISK_CREATED, 'risk', risk?.id ?? null, payload.title)
         navigate(`/app/risks/${risk.id}`)
       }
@@ -353,14 +367,20 @@ export function RiskFormPage() {
                 <Field label={tx('Identified on')}>
                   <DateField value={form.identified_date} onChange={set('identified_date')} aria-label={tx('Identified on')} />
                 </Field>
-                <Field label={tx('Framework reference')} hint={tx('Optional clause mapping')}>
-                  <input className="risys-input mono" style={{ width: '100%' }} value={form.framework_ref}
-                    onChange={set('framework_ref')} placeholder={tx('e.g. NCA ECC 2-2-3-2')} />
+                <Field label={tx('Other reference')} hint={tx('A standard RISYS has not loaded')}>
+                  <input className="risys-input" style={{ width: '100%' }} value={form.framework_ref || ''}
+                    onChange={set('framework_ref')} placeholder={tx('e.g. ISO 27001 A.5.15, internal policy IS-04')} />
                 </Field>
                 <Field label={tx('Direction')}>
                   <SelectField value={form.risk_direction} onChange={set('risk_direction')}>
                     {RISK_DIRECTIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
                   </SelectField>
+                </Field>
+              </div>
+              <div style={{ marginTop: 14 }}>
+                <Field label={tx('Framework requirements')} hint={tx('Every framework this workspace works against')}>
+                  <RequirementsField value={refs} onChange={(v) => { setRefs(v); setRefsTouched(true) }}
+                    help={tx('The requirements this risk threatens. The risk then shows on each requirement\'s compliance page and in framework reports.')} />
                 </Field>
               </div>
             </Section>

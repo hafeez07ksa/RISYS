@@ -73,6 +73,7 @@ import { ExceptionFormPage } from '@/features/exceptions/ExceptionFormPage'
 import { ExceptionDetailPage } from '@/features/exceptions/ExceptionDetailPage'
 import { EvidenceLibraryPage } from '@/features/evidence/EvidenceLibraryPage'
 import { EvidenceFormPage } from '@/features/evidence/EvidenceFormPage'
+import { EvidenceBulkPage } from '@/features/evidence/EvidenceBulkPage'
 import { EvidenceDetailPage } from '@/features/evidence/EvidenceDetailPage'
 import { PrivacyOverviewPage } from '@/features/privacy/PrivacyOverviewPage'
 import { DsrListPage, DsrFormPage, DsrDetailPage } from '@/features/privacy/RequestPages'
@@ -180,6 +181,7 @@ const appRoutes = [
       { path: 'exceptions/:id',              element: <ExceptionDetailPage /> },
       { path: 'evidence',                    element: <EvidenceLibraryPage /> },
       { path: 'evidence/new',                element: <EvidenceFormPage /> },
+      { path: 'evidence/bulk',               element: <EvidenceBulkPage /> },
       { path: 'evidence/:id',                element: <EvidenceDetailPage /> },
       // Privacy (PDPL). Open to every member: anyone may log a data subject
       // request or report a breach; RLS decides who reads which record and

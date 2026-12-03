@@ -15,6 +15,8 @@ import { tx } from '@/lib/i18n'
 // them itself. A human confirms.
 // ============================================================
 
+import { parseRefs } from '@/lib/frameworkRefs'
+
 export const CLOSE_REASON_CODES = [
   { value: 'false_positive',       label: tx('False positive'),
     desc: tx('The finding is factually wrong for this asset.') },
@@ -81,7 +83,11 @@ export function findCandidates({ finding, risks = [], category = 'Cybersecurity'
         reasons.push(`Same asset: ${finding.subject.name}`)
       }
 
-      const sharedReq = findingReqs.find(q => requirementIds(`${r.framework_ref || ''} ${r.description || ''}`).includes(q))
+      const riskReqs = [
+        ...(r.risk_requirements || []).map(x => x.requirement_id),
+        ...requirementIds(`${r.framework_ref || ''} ${r.description || ''}`),
+      ]
+      const sharedReq = findingReqs.find(q => riskReqs.includes(q))
       if (sharedReq) {
         score += 30
         reasons.push(`Same requirement: ${sharedReq}`)
@@ -151,7 +157,9 @@ export function draftRiskFromFinding(finding, { title, likelihood, impact, userI
     category: 'Cybersecurity',
     risk_type: 'Operational',
     source: 'Incident',
-    framework_ref: finding.control ? finding.control.split('·')[0].trim() : null,
+    // The finding's requirements are linked after the risk exists
+    // (requirementsFromFinding → set_risk_requirements); no free text here.
+    framework_ref: null,
     inherent_likelihood: likelihood,
     inherent_impact: impact,
     likelihood,
@@ -164,4 +172,9 @@ export function draftRiskFromFinding(finding, { title, likelihood, impact, userI
     source_finding: finding.title || null,
     created_by: userId,
   }
+}
+
+/** The framework requirements a finding's control label names ("NCA ECC 2-2-3-1 · PDPL IR-20"). */
+export function requirementsFromFinding(finding) {
+  return parseRefs(finding?.control)
 }

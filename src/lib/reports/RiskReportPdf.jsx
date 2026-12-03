@@ -1,3 +1,4 @@
+import { groupRefs } from '@/lib/frameworkRefs'
 /* ── Risk report ──────────────────────────────────────────────────────────────
  *
  * Everything RISYS holds about one risk, in the order the risk process runs:
@@ -162,7 +163,9 @@ export default function RiskReportPdf({ model: m, meta, media }) {
           [tx('Source'), r.source ? `${tx(r.source)}${r.source_entity_name ? ` · ${r.source_entity_name}` : ''}` : null],
           r.source_finding ? [tx('Source finding'), r.source_finding] : null,
           m.submission ? [tx('Raised through'), `${m.submission.ref} · ${m.submission.submitted_by_name ?? ''} · ${fmtDate(m.submission.submitted_at)}`] : null,
-          [tx('Framework reference'), r.framework_ref],
+          ...groupRefs(m.requirements || []).map((g) => [g.framework, g.ids.join(', ')]),
+          r.framework_ref ? [tx('Other reference'), r.framework_ref] : null,
+          !(m.requirements || []).length && !r.framework_ref ? [tx('Frameworks'), tx('Not linked to a framework')] : null,
           [tx('Appetite'), r.risk_appetite ? tx(r.risk_appetite) : null],
           [tx('Direction'), r.risk_direction ? tx(r.risk_direction) : null],
           [tx('Identified'), fmtDate(r.identified_date)],

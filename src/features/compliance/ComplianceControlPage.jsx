@@ -17,6 +17,7 @@ import {
 } from '@/hooks/useCompliance'
 import { ControlMapper } from './ComplianceFrameworkPage'
 import { EvidenceCompliancePanel } from './EvidenceCompliancePanel'
+import { LibraryEvidencePanel } from './LibraryEvidencePanel'
 import { AUTOMATION_META } from '@/data/eccAutomation'
 import {
   automationClassForFramework, mainIdForFramework, evidenceRequirementForFramework, hasAutomationClasses,
@@ -27,6 +28,9 @@ import {
 } from '@/data/pdplAutomation'
 import { ApplicabilityChip } from './ComplianceFrameworkPage'
 import { tx, appLocale } from '@/lib/i18n'
+import { useRequirementRisks } from '@/hooks/useRiskRequirements'
+import { bandFor, bandMeta } from '@/lib/matrix'
+import { ShieldAlert as RiskIcon } from 'lucide-react'
 
 const GUIDE_SECTIONS = [
   { key: 'plain',     label: tx('In plain terms') },
@@ -252,6 +256,8 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
   const { controls, mappingsFor, controlsFor, linkControl, unlinkControl } = useFrameworkMappings(frameworkId)
   const { automation } = useRequirementAutomation(frameworkId)
   const { findings: reqFindings } = useRequirementFindings(frameworkId)
+  // Risks linked to this requirement or one of its subcontrols, in any state.
+  const { risks: reqRisks } = useRequirementRisks(frameworkId, requirementId)
 
   // CCC builds on ECC: show where the ECC controls it extends stand, and on
   // an ECC control, the CCC controls in this workspace's scope that extend it.
@@ -734,6 +740,9 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
               </Panel>
             )}
 
+            {/* Evidence-library items linked here, with RISYS's check verdict when AI is on */}
+            <LibraryEvidencePanel key={`lib:${frameworkId}:${requirementId}`} frameworkId={frameworkId} requirementId={requirementId} />
+
             {/* Guidance, by source, attributed */}
             {guidanceError && (
               <Panel style={{ marginBottom: 30 }}>
@@ -1038,6 +1047,34 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
               {statusRow?.updated_at && (
                 <p style={{ fontSize: 'var(--t-micro)', color: 'var(--text-3)', margin: '10px 0 0' }}>{tx('Set')} {new Date(statusRow.updated_at).toLocaleDateString(appLocale())}
                 </p>
+              )}
+            </RailCard>
+
+            {/* Risks that threaten this requirement */}
+            <RailCard icon={RiskIcon} title={`${tx('Risks')}${reqRisks.length ? ` · ${reqRisks.length}` : ''}`}>
+              {reqRisks.length === 0 ? (
+                <RailEmpty>{tx('No risk in the register is linked to this requirement.')}</RailEmpty>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {reqRisks.map(r => {
+                    const l = r.residual_likelihood || r.inherent_likelihood, i = r.residual_impact || r.inherent_impact
+                    const meta = bandMeta(bandFor(l, i))
+                    return (
+                      <Link key={r.id} to={`/app/risks/${r.id}`} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', textDecoration: 'none' }}>
+                        <span className="tnum" style={{
+                          minWidth: 26, textAlign: 'center', fontSize: 'var(--t-micro)', fontWeight: 700, padding: '2px 5px', borderRadius: 6,
+                          color: meta.color, background: meta.bg, border: `1px solid ${meta.border}`, flexShrink: 0,
+                        }}>{(l || 0) * (i || 0)}</span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: 'block', fontSize: 'var(--t-sm)', color: 'var(--text)', lineHeight: 1.4 }}>{r.title}</span>
+                          <span style={{ display: 'block', fontSize: 'var(--t-micro)', color: 'var(--text-3)', fontFamily: 'var(--font-mono)' }}>
+                            {r.risk_id}{r.via.some(v => v !== requirementId) ? ` · ${tx('via')} ${r.via.filter(v => v !== requirementId).join(', ')}` : ''}
+                          </span>
+                        </span>
+                      </Link>
+                    )
+                  })}
+                </div>
               )}
             </RailCard>
 

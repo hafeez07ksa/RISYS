@@ -38,6 +38,9 @@ import { SelectField } from '@/components/ui/Combobox'
 import { EvidenceFileLink } from '@/components/ui/EvidenceFileLink'
 import { tx, appLocale } from '@/lib/i18n'
 import { RecommendedActions } from './RecommendedActions'
+import { RequirementsCard } from './RiskRequirements'
+import { useRiskRequirements } from '@/hooks/useRiskRequirements'
+import { connectorNames } from '@/lib/frameworkRefs'
 
 const EVIDENCE_ICONS = {
   Document: FileText, Screenshot: Image, Log: ClipboardList, Attestation: PenLine,
@@ -267,11 +270,14 @@ export function RiskDetailPage() {
         <div style={{ margin: '8px 28px 0', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderRadius: 10, background: '#fdf5f5', border: '1px solid #f0dada' }}>
           <ShieldAlert size={14} style={{ color: '#5D0F0F', flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 12, color: '#5D0F0F', fontWeight: 600 }}>{tx('Originated from')} {risk.source_connector === 'entra' ? tx('Microsoft Entra ID') : risk.source_connector}
+            <p style={{ fontSize: 12, color: '#5D0F0F', fontWeight: 600 }}>
+              {risk.source === 'Automated detection' ? tx('Raised by RISYS from') : tx('Originated from')} {connectorNames(risk.source_connector)}
               {risk.source_finding ? ` — ${risk.source_finding}` : ''}
             </p>
             {risk.source_entity_name && (
-              <p style={{ fontSize: 11, color: '#8a7070' }}>{tx('User:')} {risk.source_entity_name}</p>
+              <p style={{ fontSize: 11, color: '#8a7070' }}>
+                {risk.source === 'Automated detection' ? tx('Area:') : tx('User:')} {risk.source_entity_name}
+              </p>
             )}
           </div>
           {risk.source_connector === 'entra' && risk.source_entity_id && (
@@ -370,8 +376,10 @@ export function RiskDetailPage() {
 function OverviewTab({ risk, member, iScore, perms, riskWithCollabs, organization, members,
   collaborators, addCollaborator, removeCollaborator, showAddCollab, setShowAddCollab, onAssess }) {
   const [collabError, setCollabError] = useState('')
+  const { refs, loading: refsLoading, save: saveRefs } = useRiskRequirements(risk.id)
+  const automated = risk.source === 'Automated detection'
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 16 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: 16 }}>
       {/* Main column */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
@@ -589,19 +597,34 @@ function OverviewTab({ risk, member, iScore, perms, riskWithCollabs, organizatio
           </div>
         </Card>
 
+        <RequirementsCard refs={refs} loading={refsLoading} automated={automated && refs.some(r => r.source === 'automated')}
+          canEdit={perms.canEditRisk(riskWithCollabs)} onSave={saveRefs} />
+
         <Card>
           <FieldLabel>{tx('Classification')}</FieldLabel>
-          <div style={{ marginTop: 10 }}>
-            <SideRow label={tx('Category')}      value={risk.category} />
-            <SideRow label={tx('Subcategory')}   value={risk.subcategory} />
-            <SideRow label={tx('Type')}          value={risk.risk_type} />
-            <SideRow label={tx('Business Unit')} value={risk.business_unit} />
-            <SideRow label={tx('Framework')}     value={risk.framework_ref} mono />
-            <SideRow label={tx('Appetite')}      value={risk.risk_appetite} />
-            <SideRow label={tx('Source')}        value={risk.source_connector === 'entra' ? 'Microsoft Entra ID' : risk.source_connector} />
-            <SideRow label={tx('Finding')}       value={risk.source_finding} />
-          </div>
+          <dl style={{ margin: '10px 0 0' }}>
+            <InfoRow label={tx('Category')} value={risk.category}
+              sub={risk.subcategory} />
+            <InfoRow label={tx('Type')} value={risk.risk_type} />
+            <InfoRow label={tx('Business unit')} value={risk.business_unit} />
+            <InfoRow label={tx('Appetite')} value={risk.risk_appetite} />
+            <InfoRow label={tx('Direction')} value={risk.risk_direction} />
+            <InfoRow label={tx('Other reference')} value={risk.framework_ref} />
+          </dl>
         </Card>
+
+        {(risk.source || risk.source_connector || risk.source_finding || risk.identified_date) && (
+          <Card>
+            <FieldLabel>{tx('Origin')}</FieldLabel>
+            <dl style={{ margin: '10px 0 0' }}>
+              <InfoRow label={tx('Source')} value={risk.source ? tx(risk.source) : null} />
+              <InfoRow label={tx('Detected by')} value={connectorNames(risk.source_connector)} />
+              <InfoRow label={tx('Raised from')} value={risk.source_finding} />
+              <InfoRow label={tx('Area')} value={automated ? risk.source_entity_name : null} />
+              <InfoRow label={tx('Identified')} value={risk.identified_date ? new Date(risk.identified_date).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null} />
+            </dl>
+          </Card>
+        )}
       </div>
     </div>
   )
@@ -1282,6 +1305,21 @@ function TabHeader({ title, sub, children }) {
     </div>
   )
 }
+/* Label above a value that may wrap: long values (a framework list, a
+ * finding summary) no longer collide with their label. */
+function InfoRow({ label, value, sub }) {
+  if (!value) return null
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--surface)', alignItems: 'baseline' }}>
+      <dt style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>{label}</dt>
+      <dd style={{ fontSize: 12.5, color: 'var(--text)', margin: 0, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
+        {value}
+        {sub && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-3)' }}>{sub}</span>}
+      </dd>
+    </div>
+  )
+}
+
 function SideRow({ label, value, mono }) {
   if (!value) return null
   return (

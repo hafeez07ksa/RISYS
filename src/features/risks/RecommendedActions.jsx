@@ -4,6 +4,7 @@ import { Sparkles, CheckCircle2, Circle, ExternalLink, ListPlus, ChevronDown } f
 import { supabase } from '@/lib/supabase'
 import { fmtDateTime } from '@/lib/reports/models'
 import { tx } from '@/lib/i18n'
+import { evRefs, evFramework, areaLabel } from './suggestionParts'
 
 /* ── Recommended actions ──────────────────────────────────────────────────────
  *
@@ -36,7 +37,7 @@ export function RecommendedActions({ risk, canCreateTasks }) {
     let live = true
     if (!risk?.id) return
     supabase.from('risk_suggestions')
-      .select('id, area_id, area_name, evidence, evidence_at_approval, last_evaluated_at, decided_at')
+      .select('id, framework, area_id, area_name, evidence, evidence_at_approval, last_evaluated_at, decided_at')
       .eq('risk_id', risk.id)
       .maybeSingle()
       .then(({ data }) => { if (live) { setS(data || null); setLoaded(true) } })
@@ -70,7 +71,7 @@ export function RecommendedActions({ risk, canCreateTasks }) {
       e.recommendation,
       '',
       `${e.kind === 'finding' ? tx('Finding') : tx('Measurement')}: ${e.title}`,
-      `${CONNECTOR[e.connector] || e.connector} · NCA ECC ${e.control}`,
+      `${CONNECTOR[e.connector] || e.connector} · ${evRefs(e)}`,
       tx('Raised by RISYS for {{risk}}. It is marked done automatically when the next scan no longer reports it.', { risk: risk.risk_id || risk.title }),
     ].filter(v => v !== undefined && v !== null).join('\n')
     const q = new URLSearchParams({
@@ -98,7 +99,7 @@ export function RecommendedActions({ risk, canCreateTasks }) {
             )}
           </p>
           <p style={{ margin: '3px 0 0', fontSize: 12.5, color: 'var(--text-3)', lineHeight: 1.55 }}>
-            {tx('What RISYS found in ECC {{area}}, as things to fix. Each one is ticked off automatically when the next scan no longer reports it.', { area: s.area_id })}
+            {tx('What RISYS found in {{area}}, as things to fix. Each one is ticked off automatically when the next scan no longer reports it.', { area: areaLabel(s) })}
             {' '}{tx('Last checked {{when}}.', { when: fmtDateTime(s.last_evaluated_at) })}
           </p>
         </div>
@@ -133,14 +134,14 @@ export function RecommendedActions({ risk, canCreateTasks }) {
                 )}
                 <p style={{ margin: '5px 0 0', fontSize: 11.5, color: 'var(--text-3)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                   <span>
-                    {e.kind === 'finding' ? tx('Finding') : tx('Measurement')} · {CONNECTOR[e.connector] || e.connector} · ECC {e.control}
+                    {e.kind === 'finding' ? tx('Finding') : tx('Measurement')} · {CONNECTOR[e.connector] || e.connector} · {evRefs(e)}
                     {' · '}<span style={{ color: e.severity === 'critical' ? 'var(--critical)' : 'var(--medium)' }}>
                       {e.severity === 'critical' ? tx('Critical') : tx('Warning')}
                     </span>
                   </span>
                   {e.kind === 'finding'
                     ? <Link to={`/app/findings/${e.connector}`} style={{ color: 'var(--crimson)', fontWeight: 500 }}>{tx('View finding')}</Link>
-                    : <Link to={`/app/compliance/${encodeURIComponent('NCA ECC')}/${e.control}`} style={{ color: 'var(--crimson)', fontWeight: 500 }}>{tx('View control')}</Link>}
+                    : <Link to={`/app/compliance/${encodeURIComponent(evFramework(e, s))}/${e.control}`} style={{ color: 'var(--crimson)', fontWeight: 500 }}>{tx('View control')}</Link>}
                   {e.url && (
                     <a href={e.url} target="_blank" rel="noreferrer" style={{ color: 'var(--crimson)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                       {tx('Open in Microsoft')} <ExternalLink size={10} />
@@ -175,7 +176,7 @@ export function RecommendedActions({ risk, canCreateTasks }) {
                   <CheckCircle2 size={14} style={{ color: '#2F6B3C', flexShrink: 0, marginTop: 2 }} />
                   <span style={{ fontSize: 12.5, color: 'var(--text-3)', lineHeight: 1.5 }}>
                     {e.title}
-                    <span style={{ display: 'block', fontSize: 11.5 }}>{CONNECTOR[e.connector] || e.connector} · ECC {e.control} · {tx('no longer reported')}</span>
+                    <span style={{ display: 'block', fontSize: 11.5 }}>{CONNECTOR[e.connector] || e.connector} · {evRefs(e)} · {tx('no longer reported')}</span>
                   </span>
                 </div>
               ))}

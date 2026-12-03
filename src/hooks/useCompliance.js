@@ -153,7 +153,8 @@ export function hasPdplProfile(organization) {
   return !!pdplProfile(organization)
 }
 
-/** The frameworks this workspace works against: ECC, plus CCC and PDPL once each has a profile. */
+/** The frameworks this workspace works against: ECC, plus CCC and PDPL once each has a profile.
+ *  Mirrored by org_frameworks() in the database and activeFrameworks() in ai-gateway — keep the three in step. */
 export function activeFrameworksFor(organization) {
   return FRAMEWORKS.filter(f =>
     f.id === PRIMARY_FRAMEWORK_ID

@@ -11,7 +11,7 @@ import { tx, localizeRow } from '@/lib/i18n'
 // Column keys differ per framework table, so this picker keeps its own shape.
 // Scope, however, is taken from the shared registry — a control can only be
 // mapped to a framework that is actually being assessed.
-const ALL_FRAMEWORKS = [
+export const ALL_FRAMEWORKS = [
   { id: 'NCA ECC',    label: 'NCA ECC',    fullName: tx('Essential Cybersecurity Controls'),         table: 'nca_ecc',     color: '#5D0F0F', bg: '#fdf5f5', tag: tx('Critical Sector'),  idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
   { id: 'SAMA CSF',   label: 'SAMA CSF',   fullName: tx('Cybersecurity Framework'),                  table: 'sama_csf',    color: '#1e40af', bg: '#eff6ff', tag: tx('Financial Sector'), idKey: 'control_id',  textKey: 'control_text',  groupKey: 'subdomain_id', groupName: 'subdomain_name' },
   { id: 'SDAIA PDPL', label: 'SDAIA PDPL', fullName: tx('Personal Data Protection Law'),             table: 'sdaia_pdpl',  color: '#166534', bg: '#f0fdf4', tag: tx('Data Privacy'),     idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
@@ -23,10 +23,10 @@ const ALL_FRAMEWORKS = [
 ]
 
 // ECC always; CCC and PDPL once the workspace has a CCC or PDPL scope.
-const frameworksFor = (organization) => ALL_FRAMEWORKS.filter(f => isActiveFramework(f.id, organization))
+export const frameworksFor = (organization) => ALL_FRAMEWORKS.filter(f => isActiveFramework(f.id, organization))
 
 // ── Clause drill-down within a framework ──────────────────────────────────────
-function ClauseList({ fw, onSelect, selected, search }) {
+export function ClauseList({ fw, onSelect, selected, search }) {
   const { organization } = useAuth()
   const cccScope = fw.id === 'NCA CCC' ? cccProfile(organization) : null
   const [allRows, setRows] = useState([])
@@ -98,12 +98,14 @@ function ClauseList({ fw, onSelect, selected, search }) {
             {isOpen && g.rows.map(row => {
               const clauseId = row[fw.idKey]
               const text     = row[fw.textKey] || ''
-              const isSelected = selected === `${fw.id} ${clauseId}`
+              // `selected` is one "FW id" string, or a test for multi-select pickers.
+              const isSelected = typeof selected === 'function' ? selected(fw.id, clauseId) : selected === `${fw.id} ${clauseId}`
 
               return (
                 <button
                   key={clauseId}
-                  onClick={() => onSelect(`${fw.id} ${clauseId}`, text)}
+                  type="button"
+                  onClick={() => onSelect(`${fw.id} ${clauseId}`, text, fw.id, clauseId)}
                   style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%',
                     paddingBlock: 9, paddingInlineStart: 36, paddingInlineEnd: 16, border: 'none', cursor: 'pointer',

@@ -4,6 +4,10 @@
 // workspace, the model answers from read-only tools, and the answer cites the
 // records it used.
 //
+// Evidence Intelligence phase 1 (feature "evidence_analyse") shares this door:
+// same session check, ai_settings policy, daily limit and ai_requests log.
+// Its code is in evidence.ts (handler) and extract.ts (reading files).
+//
 //   browser ──JWT──▶ ai-gateway ──▶ policy check (ai_settings, role, daily limit)
 //                         │
 //                         ├──▶ model (Groq, OpenAI-compatible) ◀──┐
@@ -24,6 +28,10 @@
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { serveWithCors, json, HttpError, adminClient, requireOrgRole, isUuid } from '../_shared/auth.ts'
+import { handleEvidenceAnalyse } from './evidence.ts'
+import { handleEvidenceCheck } from './check.ts'
+import { handleEvidenceSuggest } from './suggest.ts'
+import { handleEvidenceWorker, mapAfterManualSuggest } from './worker.ts'
 
 const ALL_ROLES = ['owner', 'admin', 'risk_manager', 'compliance_officer', 'member', 'auditor', 'viewer']
 
@@ -339,6 +347,17 @@ serveWithCors(async (req) => {
   const started = Date.now()
   const admin = adminClient()
   const pace = { waitedMs: 0 }
+  const body = await req.json().catch(() => ({}))
+
+  // Evidence Intelligence (phase 1): read and understand one evidence file.
+  // Same door, same policy checks and the same ai_requests log; see evidence.ts.
+  if (body?.feature === 'evidence_analyse') return handleEvidenceAnalyse(req, body, admin)
+  // Phase 2: check one evidence file against one linked requirement; see check.ts.
+  if (body?.feature === 'evidence_check') return handleEvidenceCheck(req, body, admin)
+  // Phase 3: suggest which requirements one evidence file is evidence for; see suggest.ts.
+  if (body?.feature === 'evidence_suggest') return handleEvidenceSuggest(req, body, admin, mapAfterManualSuggest)
+  // Background: read, map and check newly uploaded evidence (pg_cron → pg_net, internal only); see worker.ts.
+  if (body?.feature === 'evidence_worker') return handleEvidenceWorker(req, admin)
 
   // Filled in as we go, so the log row is written whatever happens.
   const log = {
@@ -349,7 +368,6 @@ serveWithCors(async (req) => {
   }
 
   try {
-    const body = await req.json().catch(() => ({}))
     const orgId = body?.org_id
     const question = typeof body?.question === 'string' ? body.question.trim() : ''
     if (!isUuid(orgId)) throw new HttpError(400, 'Invalid org_id')

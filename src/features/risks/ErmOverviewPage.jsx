@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Inbox, Plus, Megaphone, ChevronRight } from 'lucide-react'
 import { Topbar } from '@/components/layout/Topbar'
@@ -23,6 +23,9 @@ import { Section, Th, Td, Empty, personName } from '@/features/audits/parts'
 import { SubmissionBadge } from './IntakePages'
 import '@/features/dashboard/dashboard.css'
 import { tx } from '@/lib/i18n'
+import { supabase } from '@/lib/supabase'
+import { activeFrameworksFor } from '@/hooks/useCompliance'
+import { fwOrder } from '@/lib/frameworkRefs'
 
 /* ── Risk overview — /app/risks/overview ──────────────────────────────────────
  *
@@ -184,6 +187,8 @@ export function ErmOverviewPage() {
                   </div>
                 </div>
 
+                <FrameworkCoverage risks={m.model.open} matrix={matrix} />
+
                 <Section title={tx('Assessments due')} pad={false}
                   actions={<span style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>{tx('Admitted risks waiting to be scored')}</span>}>
                   {m.registered.length === 0 ? <Empty title={tx('Nothing waiting to be assessed')} /> : (
@@ -306,5 +311,68 @@ export function ErmOverviewPage() {
         )}
       </div>
     </div>
+  )
+}
+
+/* ── Risks by framework ───────────────────────────────────────────────────────
+ * For each framework the workspace works against: how many open risks
+ * threaten its requirements, how many sit outside tolerance, the worst current
+ * band, and how many requirements are touched. Open risks with no framework
+ * link are counted too — they are invisible in every framework report. */
+function FrameworkCoverage({ risks, matrix }) {
+  const { organization } = useAuth()
+  const [links, setLinks] = useState([])
+  useEffect(() => {
+    let live = true
+    if (!organization?.id) return
+    supabase.from('risk_requirements').select('risk_id, framework, requirement_id').eq('org_id', organization.id)
+      .then(({ data }) => { if (live) setLinks(data || []) })
+    return () => { live = false }
+  }, [organization?.id])
+
+  const open = new Map(risks.map((r) => [r.id, r]))
+  const fws = activeFrameworksFor(organization).map((f) => f.id).sort((a, b) => fwOrder(a) - fwOrder(b))
+  const rows = fws.map((fw) => {
+    const l = links.filter((x) => x.framework === fw && open.has(x.risk_id))
+    const rs = [...new Set(l.map((x) => x.risk_id))].map((id) => open.get(id))
+    const worst = rs.reduce((w, r) => Math.max(w, currentScore(r) || 0), 0)
+    return {
+      fw, risks: rs.length, reqs: new Set(l.map((x) => x.requirement_id)).size,
+      outside: rs.filter((r) => r.tolerance_status === 'breached').length,
+      worst, band: worst ? bandMeta(bandForScore(worst, matrix || undefined)) : null,
+    }
+  })
+  const unlinked = risks.filter((r) => !links.some((x) => x.risk_id === r.id)).length
+
+  return (
+    <Section title={tx('Risks by framework')} pad={false}
+      actions={<span style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>{tx('Open risks linked to each framework\'s requirements')}</span>}>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead><tr>
+          <Th>{tx('Framework')}</Th><Th align="right">{tx('Open risks')}</Th><Th align="right">{tx('Outside tolerance')}</Th>
+          <Th align="right">{tx('Requirements affected')}</Th><Th align="right">{tx('Highest current score')}</Th>
+        </tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.fw} className="row-hover">
+              <Td><Link to={`/app/risks?framework=${encodeURIComponent(r.fw)}`} style={{ color: 'var(--text)', fontWeight: 600 }}>{r.fw}</Link></Td>
+              <Td align="right" style={{ fontVariantNumeric: 'tabular-nums' }}>{r.risks}</Td>
+              <Td align="right" style={{ fontVariantNumeric: 'tabular-nums', color: r.outside ? 'var(--critical)' : undefined }}>{r.outside}</Td>
+              <Td align="right" style={{ fontVariantNumeric: 'tabular-nums' }}>{r.reqs}</Td>
+              <Td align="right">{r.band ? (
+                <span className="tnum" style={{ padding: '1px 8px', borderRadius: 999, fontSize: 'var(--t-meta)', fontWeight: 600, color: r.band.color, background: r.band.bg, border: `1px solid ${r.band.border}` }}>
+                  {r.worst} · {r.band.label}
+                </span>
+              ) : <span style={{ color: 'var(--text-3)' }}>—</span>}</Td>
+            </tr>
+          ))}
+          <tr className="row-hover">
+            <Td><Link to="/app/risks?framework=__none" style={{ color: 'var(--text-2)' }}>{tx('Not linked to a framework')}</Link></Td>
+            <Td align="right" style={{ fontVariantNumeric: 'tabular-nums', color: unlinked ? 'var(--medium)' : undefined }}>{unlinked}</Td>
+            <Td /><Td /><Td />
+          </tr>
+        </tbody>
+      </table>
+    </Section>
   )
 }

@@ -67,6 +67,21 @@ async function sha256Hex(buffer) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/**
+ * Render a PDF that is not filed in the report archive (working exports, such
+ * as the evidence register). load: () => import('./SomethingPdf'); the module's
+ * default export receives { kind, ...props, meta } with generatedLabel filled in.
+ */
+export async function renderPdf(load, kind, props) {
+  const [renderer, template] = await Promise.all([loadRenderer(), load()])
+  const meta = {
+    generatedLabel: fmtDateTime(new Date()),
+    coverNote: tx('Exported from RISYS at the time shown. A working export: it is not filed in the report archive.'),
+    ...props.meta,
+  }
+  return renderer.pdf(createElement(template.default, { kind, ...props, meta })).toBlob()
+}
+
 /** Calendar quarters, most recent first — the periods a board pack is usually for. */
 export function recentQuarters(count = 6, from = new Date()) {
   const out = []
@@ -156,6 +171,9 @@ export async function generateReport({ type, organization, user, period, engagem
     if (!risk?.id) throw new Error(tx('Choose a risk.'))
     const raw = await rpc('report_risk_data', { p_risk: risk.id })
     model = buildRiskReportModel(raw)
+    // The framework requirements the risk is linked to, in every framework.
+    const { data: reqs } = await supabase.from('risk_requirements').select('framework, requirement_id').eq('risk_id', risk.id)
+    model.requirements = reqs || []
     title = `${def.label}: ${model.risk.risk_id ? `${model.risk.risk_id} ` : ''}${model.risk.title}`
     periodLabel = `${tx('As at')} ${fmtDate(new Date())}`
     riskId = risk.id

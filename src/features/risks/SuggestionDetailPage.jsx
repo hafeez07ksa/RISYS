@@ -12,7 +12,7 @@ import { RISK_CATEGORIES, RISK_SUBCATEGORIES } from '@/lib/risks'
 import { DEFAULT_LIKELIHOOD_SCALE, DEFAULT_IMPACT_SCALE } from '@/lib/matrix'
 import { fmtDateTime } from '@/lib/reports/models'
 import { tx } from '@/lib/i18n'
-import { FULL, FULL_TA, CONNECTOR, ScoreBadge, Scale, Evidence, Field, pickSuggestion } from './suggestionParts'
+import { FULL, FULL_TA, CONNECTOR, ScoreBadge, Scale, Evidence, Field, pickSuggestion, areaLabel, OtherFrameworks, refsLabel } from './suggestionParts'
 
 /* ── One suggested risk, on its own page ──────────────────────────────────────
  *
@@ -134,7 +134,8 @@ export function SuggestionDetailPage() {
       <span style={{
         fontSize: 11, fontWeight: 600, padding: '2px 9px', borderRadius: 999,
         background: 'var(--rose-bg, #f6ecea)', color: 'var(--crimson)',
-      }}>ECC {s.area_id}{s.area_name ? ` · ${tx(s.area_name)}` : ''}</span>
+      }}>{areaLabel(s)}{s.area_name ? ` · ${tx(s.area_name)}` : ''}</span>
+      <OtherFrameworks s={s} />
     </span>
   )
 
@@ -170,7 +171,7 @@ export function SuggestionDetailPage() {
           <Sparkles size={13} style={{ color: 'var(--crimson)' }} />{tx('Why RISYS raised this')}
         </p>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: '4px 0 6px', lineHeight: 1.5 }}>
-          {tx('Mapped to NCA ECC {{ids}}. Last checked {{when}}.', { ids: (s.controls || []).join(', '), when: fmtDateTime(s.last_evaluated_at) })}
+          {tx('Mapped to {{refs}}. Last checked {{when}}.', { refs: refsLabel(s), when: fmtDateTime(s.last_evaluated_at) })}
           {' '}{(s.connectors || []).map(c => CONNECTOR[c] || c).join(', ')}
         </p>
         <Evidence items={items} />
