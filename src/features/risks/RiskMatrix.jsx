@@ -64,14 +64,10 @@ export function RiskMatrix({ risks = [], onRiskClick, onCellClick, matrix = DEFA
             {unplotted > 0 && ` · ${unplotted} unscored`}
           </p>
         </div>
-        <div className="flex rounded-md overflow-hidden" style={{ border: '1px solid var(--border-2)' }}>
+        <div className="seg">
           {[['residual', 'Residual'], ['inherent', 'Inherent']].map(([v, label]) => (
             <button key={v} onClick={() => { setMode(v); setSelectedCell(null) }}
-              style={{
-                fontSize: 'var(--t-meta)', padding: '4px 10px', border: 'none', cursor: 'pointer',
-                background: mode === v ? 'var(--crimson)' : 'var(--bg-2)',
-                color: mode === v ? '#fff' : 'var(--text-2)',
-              }}>
+              type="button" className={mode === v ? 'is-on' : ''}>
               {label}
             </button>
           ))}
@@ -156,15 +152,16 @@ export function RiskMatrix({ risks = [], onRiskClick, onCellClick, matrix = DEFA
                 {pointLabel(likelihoodScale, selectedCell.l)} × {pointLabel(impactScale, selectedCell.i)}
                 {' — '}{selectedCell.risks.length} {tx('risk')}{selectedCell.risks.length > 1 ? 's' : ''}
               </span>
-              <button onClick={() => setSelectedCell(null)} style={{ color: 'var(--text-3)' }}><X size={13} /></button>
+              <button type="button" onClick={() => setSelectedCell(null)} className="btn-ghost btn-icon btn-sm" aria-label={tx('Close')}><X size={13} /></button>
             </div>
             {selectedCell.risks.map(r => {
               const meta = bandMeta(bandFor(selectedCell.l, selectedCell.i, matrix))
               const score = selectedCell.l * selectedCell.i
               return (
                 <button key={r.id} onClick={() => onRiskClick?.(r)}
-                  className='w-full flex items-center gap-2 px-3 py-2 text-start row-hover'
-                  style={{ borderBottom: '1px solid var(--border-3)', background: 'transparent', border: 'none', cursor: onRiskClick ? 'pointer' : 'default' }}>
+                  type="button"
+                  className='btn-bare w-full flex items-center gap-2 px-3 py-2 row-hover'
+                  style={{ borderBottom: '1px solid var(--border-3)', cursor: onRiskClick ? 'pointer' : 'default' }}>
                   <span className="mono flex-shrink-0" style={{ fontSize: 'var(--t-micro)', color: 'var(--text-3)' }}>{r.risk_id}</span>
                   <span className="flex-1 truncate" style={{ fontSize: 'var(--t-sm)', color: 'var(--text)' }}>{r.title}</span>
                   <span className="rounded-full border flex-shrink-0 tnum"

@@ -247,25 +247,21 @@ export function EntraManagePage() {
         actions={
           <div className="flex items-center gap-2">
             <button onClick={() => { fetchUsers(); fetchLogs() }}
-              className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+              className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             {isAdmin && (
               <button onClick={handleSync} disabled={syncing || isActiveRun(scans.latestRun)}
-                className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg flex-shrink-0"
-                style={{ background: '#0078D4', color: '#fff', border: 'none', opacity: syncing ? 0.6 : 1 }}>
+                type="button" className="btn-primary flex-shrink-0">
                 {syncing ? <Spinner size="sm" /> : <RotateCw size={13} />}
                 {syncing ? tx('Scanning…') : tx('Scan now')}
               </button>
             )}
             <button onClick={() => navigate('/app/findings/entra')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>{tx('View findings')} <ArrowRight size={13} className='rtl-flip' />
+              className="btn-secondary">{tx('View findings')} <ArrowRight size={13} className='rtl-flip' />
             </button>
             <button onClick={() => navigate('/app/settings')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <ArrowLeft size={13} className='rtl-flip' /> {tx('Back')}</button>
           </div>
         }
@@ -303,8 +299,7 @@ export function EntraManagePage() {
               )}
             </div>
             <button onClick={handleSync} disabled={syncing}
-              className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg flex-shrink-0"
-              style={{ background: '#5D0F0F', color: '#fff', border: 'none', opacity: syncing ? 0.6 : 1 }}>
+              className="btn-primary flex-shrink-0">
               {syncing ? <Spinner size="sm" /> : <RotateCw size={13} />}
               {syncing ? tx('Scanning…') : tx('Scan now')}
             </button>
@@ -347,8 +342,7 @@ export function EntraManagePage() {
             { id: 'settings', label: tx('Settings'),        icon: Settings, badge: null },
           ].map(({ id, label, icon: Icon, badge }) => (
             <button key={id} onClick={() => setTab(id)}
-              className="flex items-center gap-1.5 px-4 py-2.5 text-xs -mb-px border-b-2 transition-colors"
-              style={{ color: tab === id ? '#1a1314' : '#8a7070', borderBottomColor: tab === id ? '#5D0F0F' : 'transparent', fontWeight: tab === id ? 500 : 400 }}>
+              type="button" className={tab === id ? 'tab-btn is-active' : 'tab-btn'}>
               <Icon size={13} />{label}
               {badge && <span className='ms-1 px-1.5 rounded-full text-[10px] font-semibold' style={{ background: '#fef2f2', color: '#b91c1c' }}>{badge}</span>}
             </button>
@@ -361,7 +355,7 @@ export function EntraManagePage() {
         {tab === 'users' && (
           <>
             <div className="flex items-center gap-3 mb-4">
-              <div className="flex gap-1 p-1 rounded-lg flex-shrink-0" style={{ background: '#f5f3f3' }}>
+              <div className="seg flex-shrink-0">
                 {[
                   ['all',       'All'],
                   ['no_mfa',    mfaKnown ? `No MFA${c.no_mfa > 0 ? ` (${c.no_mfa})` : ''}` : 'No MFA (unknown)'],
@@ -370,13 +364,7 @@ export function EntraManagePage() {
                   ['disabled',  'Disabled'],
                 ].map(([val, lbl]) => (
                   <button key={val} onClick={() => setUserFilter(val)}
-                    className="px-3 py-1.5 rounded-md text-xs transition-colors"
-                    style={{
-                      background: userFilter === val ? '#fff' : 'transparent',
-                      color:      userFilter === val ? '#1a1314' : '#8a7070',
-                      border:     userFilter === val ? '1px solid #e5e0e0' : '1px solid transparent',
-                      fontWeight: userFilter === val ? 500 : 400,
-                    }}>{lbl}</button>
+                    type="button" className={userFilter === val ? 'is-on' : ''}>{lbl}</button>
                 ))}
               </div>
               <div className="flex-1 relative">
@@ -400,8 +388,7 @@ export function EntraManagePage() {
                   <>
                     <p className="text-xs mb-4" style={{ color: '#8a7070' }}>{tx('Click Scan now to pull your Entra directory')}</p>
                     <button onClick={handleSync} disabled={syncing}
-                      className="text-xs px-4 py-2 rounded-lg"
-                      style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
+                      className="btn-primary">
                       {syncing ? tx('Scanning…') : tx('Scan now')}
                     </button>
                   </>
@@ -518,8 +505,7 @@ export function EntraManagePage() {
             <div className="flex gap-0 mb-4" style={{ borderBottom: '1px solid #e5e0e0' }}>
               {[['all','All Events'],['failures','Failures'],['risky','Risky']].map(([val, label]) => (
                 <button key={val} onClick={() => setLogFilter(val)}
-                  className="px-4 py-2.5 text-xs -mb-px border-b-2 transition-colors"
-                  style={{ color: logFilter === val ? '#1a1314' : '#8a7070', borderBottomColor: logFilter === val ? '#5D0F0F' : 'transparent', fontWeight: logFilter === val ? 500 : 400 }}>
+                  type="button" className={logFilter === val ? 'tab-btn is-active' : 'tab-btn'}>
                   {label}
                   {val === 'failures' && lc.failures > 0 && <span className='ms-1.5 px-1.5 rounded-full text-[10px]' style={{ background: '#fef2f2', color: '#b91c1c' }}>{lc.failures}</span>}
                   {val === 'risky' && lc.risky > 0 && <span className='ms-1.5 px-1.5 rounded-full text-[10px]' style={{ background: '#fffbeb', color: '#92400e' }}>{lc.risky}</span>}
@@ -533,7 +519,7 @@ export function EntraManagePage() {
                 <Activity size={30} strokeWidth={1} className="mx-auto mb-3" style={{ color: '#d4cccc' }} />
                 <p className="text-sm font-medium mb-1" style={{ color: '#4a3a3a' }}>{tx('No sign-in events')}</p>
                 <p className="text-xs mb-4" style={{ color: '#8a7070' }}>{tx('Requires Entra ID P1 · Click Scan now to pull events')}</p>
-                <button onClick={handleSync} disabled={syncing} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
+                <button onClick={handleSync} disabled={syncing} className="btn-primary">
                   {syncing ? tx('Scanning…') : tx('Scan now')}
                 </button>
               </div>

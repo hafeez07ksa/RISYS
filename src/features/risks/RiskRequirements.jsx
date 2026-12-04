@@ -57,7 +57,7 @@ export function RequirementChips({ refs, first, link = true, texts = {}, onRemov
               const title = texts[`${g.framework}|${id}`] || `${g.framework} ${id}`
               const body = <>{id}{onRemove && (
                 <button type="button" aria-label={`${tx('Remove')} ${g.framework} ${id}`} onClick={() => onRemove({ framework: g.framework, requirement_id: id })}
-                  style={{ display: 'inline-flex', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit' }}><X size={11} /></button>
+                  className="btn-bare" style={{ display: 'inline-flex' }}><X size={11} /></button>
               )}</>
               return link && !onRemove
                 ? <Link key={id} to={requirementPath(g.framework, id)} title={title} style={chip(true)}>{body}</Link>

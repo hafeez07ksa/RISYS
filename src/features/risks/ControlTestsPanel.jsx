@@ -31,7 +31,7 @@ export function ControlTestsPanel({ control, onTestLogged, canTest }) {
   return (
     <div style={{ marginTop: 10 }}>
       <button onClick={() => setOpen(o => !o)}
-        style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--crimson)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+        type="button" className="btn-link">
         {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
         <FlaskConical size={12} /> {tx('Test history')}{control.last_tested_at && !open && <span style={{ color: 'var(--text-3)' }}>{tx('· last tested')} {new Date(control.last_tested_at).toLocaleDateString(appLocale())}</span>}
       </button>

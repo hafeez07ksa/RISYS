@@ -40,7 +40,7 @@ export function SignupPage() {
           <Input label={tx('Password')} type="password" placeholder={tx('Min. 8 characters')} value={form.password} onChange={set('password')} required />
           <Input label={tx('Confirm Password')} type="password" placeholder="••••••••" value={form.confirm} onChange={set('confirm')} required />
           {error && <p className="text-xs text-red-600 -mt-1">{error}</p>}
-          <Button type="submit" loading={loading} className="w-full mt-1">{tx('Create Account →')}</Button>
+          <Button size="lg" type="submit" loading={loading} className="w-full mt-1">{tx('Create Account →')}</Button>
         </form>
         <div className="mt-4">
           <OAuthButtons redirectTo={`${APP_URL}/onboarding`} />

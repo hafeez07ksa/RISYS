@@ -107,7 +107,7 @@ export function ResetPasswordPage() {
             <AlertTriangle size={20} style={{ color: '#8C1616' }} />
           </div>
           <p className="text-sm" style={{ color: '#4d3e3e', lineHeight: 1.65 }}>{linkError}</p>
-          <Button onClick={() => navigate('/forgot-password')} className="w-full">{tx('Request a new link')}</Button>
+          <Button size="lg" onClick={() => navigate('/forgot-password')} className="w-full">{tx('Request a new link')}</Button>
         </div>
       </AuthCard>
     )
@@ -133,7 +133,7 @@ export function ResetPasswordPage() {
           {rule(matches, tx('Both passwords match'))}
         </ul>
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" loading={state === 'saving'} disabled={!longEnough || !matches} className="w-full mt-1">
+        <Button size="lg" type="submit" loading={state === 'saving'} disabled={!longEnough || !matches} className="w-full mt-1">
           {tx('Update password')}
         </Button>
       </form>

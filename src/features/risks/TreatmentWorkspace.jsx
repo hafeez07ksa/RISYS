@@ -128,11 +128,8 @@ function OptionCard({ meta, record, canManage, acceptHint, onSave }) {
             return (
               <button key={d.value} type="button" disabled={!canManage}
                 onClick={() => setForm(f => ({ ...f, decision: active ? 'pending' : d.value }))}
-                style={{
-                  fontSize: 'var(--t-meta)', padding: '4px 9px', borderRadius: 'var(--r-full)', cursor: canManage ? 'pointer' : 'default',
-                  border: `1px solid ${active ? t.color : 'var(--border-2)'}`, background: active ? t.bg : 'var(--bg-2)',
-                  color: active ? t.color : 'var(--text-2)', fontWeight: active ? 600 : 400,
-                }}>
+                className={active ? 'chip-btn is-on' : 'chip-btn'}
+                style={active ? { borderColor: t.color, background: t.bg, color: t.color } : undefined}>
                 {d.label}
               </button>
             )
@@ -228,8 +225,7 @@ function ActionCard({ action, member, onUpdate, onStatusUpdate, fetchUpdates, on
         </div>
       </div>
 
-      <button onClick={() => setOpen(o => !o)}
-        style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, color: 'var(--crimson)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+      <button type="button" onClick={() => setOpen(o => !o)} className="btn-link" style={{ marginTop: 8, fontSize: 'var(--t-meta)' }}>
         {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}{tx('Progress updates')} {updates ? `(${updates.length})` : ''}
       </button>
 
@@ -539,11 +535,11 @@ function ExceptionCard({ exc, member, risk, holders, fallbackRequired, onDecide,
                 className="risys-input" style={{ width: '100%', fontSize: 12, marginBottom: 8 }} />
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => act(() => onDecide(exc.id, 'approved', comment, conditions))} disabled={deciding}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, padding: '6px 12px', borderRadius: 7, background: 'var(--low)', color: '#fff', border: 'none', cursor: 'pointer' }}>
+                  type="button" className="btn-primary">
                   <CheckCircle2 size={13} /> {tx('Approve as')} {tierMeta(verdict.held).label}
                 </button>
                 <button onClick={() => act(() => onDecide(exc.id, 'rejected', comment))} disabled={deciding}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, padding: '6px 12px', borderRadius: 7, background: '#fff', color: 'var(--critical)', border: '1px solid var(--critical-bd)', cursor: 'pointer' }}>
+                  type="button" className="btn-secondary is-danger">
                   <XCircle size={13} /> {tx('Reject')}</button>
               </div>
             </>
@@ -559,7 +555,7 @@ function ExceptionCard({ exc, member, risk, holders, fallbackRequired, onDecide,
         <div style={{ marginTop: 10 }}>
           {!revoking ? (
             <button onClick={() => { setRevoking(true); setComment('') }}
-              style={{ fontSize: 11.5, color: 'var(--text-3)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{tx('Revoke — puts the risk back in front of the gate')}</button>
+              type="button" className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)' }}>{tx('Revoke — puts the risk back in front of the gate')}</button>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <input value={comment} onChange={e => setComment(e.target.value)} autoFocus className="risys-input" style={{ fontSize: 12 }}

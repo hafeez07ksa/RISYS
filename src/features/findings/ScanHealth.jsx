@@ -136,8 +136,7 @@ function Banner({ tone, Icon, spin, children }) {
 
 function LinkButton({ onClick, children }) {
   return (
-    <button onClick={onClick} className='underline font-medium text-start'
-      style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', marginInlineStart: 4 }}>
+    <button type="button" onClick={onClick} className='btn-bare underline font-medium' style={{ marginInlineStart: 4 }}>
       {children}
     </button>
   )

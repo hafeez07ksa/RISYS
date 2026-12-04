@@ -77,7 +77,7 @@ export function RequirementText({ reqs, id, framework }) {
   if (!r) return null
   return (
     <blockquote style={{
-      margin: 0, padding: '10px 12px', borderInlineStart: '3px solid var(--rose)', background: 'var(--surface)',
+      margin: 0, padding: '10px 12px', background: 'var(--surface)',
       borderRadius: 'var(--r-sm)', fontSize: 'var(--t-sm)', color: 'var(--text-2)', lineHeight: 1.6,
     }}>
       <div style={{ fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--text-3)', marginBottom: 3 }}>{framework} {r.requirement_id}</div>

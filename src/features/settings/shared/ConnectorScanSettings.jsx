@@ -7,6 +7,7 @@ import {
 import { Topbar } from '@/components/layout/Topbar'
 import { usePermissions } from '@/hooks/usePermissions'
 import { Spinner } from '@/components/ui/Spinner'
+import { SelectField } from '@/components/ui/Combobox'
 import {
   useConnectorScans, SCAN_INTERVALS, formatRelative, isActiveRun, runStatus,
 } from '@/hooks/useConnectorScans'
@@ -98,25 +99,21 @@ export function ConnectorScanSettings({
         actions={
           <div className="flex items-center gap-2">
             <button onClick={refresh} title={tx('Refresh')}
-              className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+              className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             {isAdmin && (
               <button onClick={handleScan} disabled={running}
-                className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg flex-shrink-0"
-                style={{ background: accent, color: '#fff', border: 'none', opacity: running ? 0.6 : 1 }}>
+                type="button" className="btn-primary flex-shrink-0">
                 {running ? <Spinner size="sm" /> : <RotateCw size={13} />}
                 {running ? tx('Scanning…') : tx('Scan now')}
               </button>
             )}
             <button onClick={() => navigate(findingsPath)}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>{tx('View findings')} <ArrowRight size={13} className='rtl-flip' />
+              className="btn-secondary">{tx('View findings')} <ArrowRight size={13} className='rtl-flip' />
             </button>
             <button onClick={() => navigate('/app/settings')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <ArrowLeft size={13} className='rtl-flip' /> {tx('Back')}</button>
           </div>
         }
@@ -129,7 +126,7 @@ export function ConnectorScanSettings({
             style={{ background: msgStyle.bg, border: `1px solid ${msgStyle.bd}`, color: msgStyle.color }}>
             <msgStyle.Icon size={13} style={{ flexShrink: 0, marginTop: 1 }} />
             <span className="flex-1">{msg.text}</span>
-            <button onClick={() => setMsg(null)} aria-label={tx('Dismiss')}><X size={12} /></button>
+            <button type="button" onClick={() => setMsg(null)} aria-label={tx('Dismiss')} className="btn-link is-muted"><X size={12} /></button>
           </div>
         )}
 
@@ -304,16 +301,11 @@ export function ScanScheduleCard({ scans, isAdmin, onMessage }) {
       <div className="flex items-center gap-4 flex-wrap">
         <label className="flex items-center gap-2 text-sm" style={{ color: '#1a1314', cursor: isAdmin ? 'pointer' : 'default' }}>
           <input type="checkbox" checked={enabled} disabled={!isAdmin} onChange={e => setEnabled(e.target.checked)} />{tx('Scan automatically')}</label>
-        <select value={interval} disabled={!isAdmin || !enabled}
-          onChange={e => setInterval(Number(e.target.value))}
-          className="text-xs px-2 py-1.5 rounded-md"
-          style={{ border: '1px solid #e5e0e0', background: '#fff', color: '#1a1314' }}>
-          {SCAN_INTERVALS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <SelectField value={interval} disabled={!isAdmin || !enabled}
+          onChange={e => setInterval(Number(e.target.value))} options={SCAN_INTERVALS} />
         {isAdmin && (
           <button onClick={save} disabled={!dirty || saving}
-            className="text-xs px-3 py-1.5 rounded-lg"
-            style={{ background: '#5D0F0F', color: '#fff', border: 'none', opacity: !dirty || saving ? 0.5 : 1 }}>
+            className="btn-primary">
             {saving ? tx('Saving…') : tx('Save')}
           </button>
         )}

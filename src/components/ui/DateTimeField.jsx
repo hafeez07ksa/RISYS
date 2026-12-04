@@ -198,12 +198,8 @@ export function DateTimeField({
         </button>
         {selected && !disabled && (
           <button type="button" onClick={() => emit(null)} aria-label={tx('Clear')}
-            style={{
-              position: 'absolute', insetInlineEnd: 6, top: '50%', transform: 'translateY(-50%)',
-              width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              border: 'none', background: 'transparent', borderRadius: 'var(--r)', cursor: 'pointer',
-              color: 'var(--text-3)',
-            }}>
+            className="btn-ghost btn-icon btn-sm"
+            style={{ position: 'absolute', insetInlineEnd: 6, top: '50%', transform: 'translateY(-50%)' }}>
             <X size={13} />
           </button>
         )}
@@ -229,13 +225,7 @@ export function DateTimeField({
           }}>
             {quickPicks().map(p => (
               <button key={p.label} type="button" disabled={isPast(p.value)} onClick={() => pickQuick(p.value)}
-                style={{
-                  fontSize: 'var(--t-meta)', padding: '4px 9px', borderRadius: 'var(--r-full)', whiteSpace: 'nowrap',
-                  border: '1px solid var(--border)', background: 'var(--bg-2)', color: 'var(--text-2)',
-                  cursor: isPast(p.value) ? 'not-allowed' : 'pointer', opacity: isPast(p.value) ? 0.4 : 1,
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--rose)'; e.currentTarget.style.color = 'var(--crimson)' }}
-                onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)' }}
+                className="chip-btn"
               >{tx(p.label)}</button>
             ))}
           </div>
@@ -244,13 +234,13 @@ export function DateTimeField({
             {/* Calendar */}
             <div style={{ flex: 1, padding: 12, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <button type="button" onClick={() => shiftMonth(-1)} aria-label={tx('Previous month')} style={navBtn}>
+                <button type="button" onClick={() => shiftMonth(-1)} aria-label={tx('Previous month')} className="btn-ghost btn-icon btn-sm">
                   <ChevronLeft size={14} className="rtl-flip" />
                 </button>
                 <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--text)' }}>
                   {tx(MONTHS[cursor.getMonth()])} {cursor.getFullYear()}
                 </span>
-                <button type="button" onClick={() => shiftMonth(1)} aria-label={tx('Next month')} style={navBtn}>
+                <button type="button" onClick={() => shiftMonth(1)} aria-label={tx('Next month')} className="btn-ghost btn-icon btn-sm">
                   <ChevronRight size={14} className="rtl-flip" />
                 </button>
               </div>
@@ -340,9 +330,9 @@ export function DateTimeField({
               {selected ? formatDisplay(selected) : tx('Pick a day, then a time')}
             </span>
             <span style={{ display: 'flex', gap: 12 }}>
-              <button type="button" onClick={() => { emit(null); setOpen(false) }} style={{ ...linkBtn, color: 'var(--text-3)' }}>{tx('Clear')}</button>
+              <button type="button" onClick={() => { emit(null); setOpen(false) }} className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)' }}>{tx('Clear')}</button>
               <button type="button" disabled={!selected} onClick={() => { setOpen(false); btnRef.current?.focus() }}
-                style={{ ...linkBtn, opacity: selected ? 1 : 0.4 }}>{tx('Done')}</button>
+                className="btn-link" style={{ fontSize: 'var(--t-meta)' }}>{tx('Done')}</button>
             </span>
           </div>
         </div>,
@@ -352,11 +342,6 @@ export function DateTimeField({
   )
 }
 
-const navBtn = {
-  display: 'flex', alignItems: 'center', justifyContent: 'center',
-  width: 26, height: 26, borderRadius: 'var(--r)', cursor: 'pointer',
-  border: 'none', background: 'transparent', color: 'var(--text-2)',
-}
 
 const timeBtn = {
   display: 'block', width: '100%', height: 28, marginBottom: 2,
@@ -364,7 +349,3 @@ const timeBtn = {
   textAlign: 'center', transition: 'background var(--dur-2) var(--ease)',
 }
 
-const linkBtn = {
-  fontSize: 'var(--t-meta)', fontWeight: 600, color: 'var(--crimson)', background: 'none',
-  border: 'none', cursor: 'pointer', padding: 0,
-}

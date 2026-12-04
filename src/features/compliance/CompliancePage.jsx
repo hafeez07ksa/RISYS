@@ -61,18 +61,11 @@ function FrameworkCard({ fw, onSelect }) {
 
   return (
     <button
+      type="button"
       onClick={() => onSelect(fw.id)}
-      className="card"
-      style={{
-        padding: 0, textAlign: 'start', cursor: 'pointer', width: '100%',
-        transition: 'box-shadow 0.15s, transform 0.15s',
-        display: 'flex', flexDirection: 'column',
-      }}
-      onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 4px 16px rgba(26,19,20,0.10)'; e.currentTarget.style.transform = 'translateY(-1px)' }}
-      onMouseLeave={e => { e.currentTarget.style.boxShadow = ''; e.currentTarget.style.transform = '' }}
+      className="btn-bare card card-hover"
+      style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
     >
-      {/* Top accent */}
-      <div style={{ height: 4, background: fw.color, borderRadius: '12px 12px 0 0' }} />
 
       <div style={{ padding: '18px 20px', flex: 1 }}>
         {/* Header */}
@@ -173,7 +166,6 @@ function ScopeCard({ frameworkId }) {
   const Icon = card.Icon
   return (
     <div className="card" style={{ padding: 0, display: 'flex', flexDirection: 'column', borderStyle: 'dashed' }}>
-      <div style={{ height: 4, background: fw.color, opacity: 0.35, borderRadius: '12px 12px 0 0' }} />
       <div style={{ padding: '18px 20px', flex: 1 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
           <Icon size={15} style={{ color: fw.color }} />
@@ -213,9 +205,9 @@ function ReviewCalendarLink({ onOpen }) {
   const summary = loading ? '' : (parts.length ? parts.join(' · ') : tx('All reviews on schedule'))
 
   return (
-    <button onClick={onOpen} style={{
+    <button type="button" onClick={onOpen} className="btn-bare card-hover" style={{
       display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: 856,
-      padding: '11px 14px', marginBottom: 16, textAlign: 'start', cursor: 'pointer',
+      padding: '11px 14px', marginBottom: 16,
       background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)',
     }}>
       <CalendarClock size={16} style={{ color: s.overdue > 0 ? 'var(--critical)' : 'var(--text-3)', flexShrink: 0 }} />

@@ -42,16 +42,9 @@ function RiskBadge({ score }) {
 function Segment({ label, value, color, barColor, sub, onClick, active, last }) {
   return (
     <button onClick={onClick} disabled={!onClick}
-      className='relative text-start px-4 pt-3.5 pb-4 transition-colors'
-      style={{
-        background: active ? '#F6EBE8' : 'transparent',
-        border: 'none',
-        borderInlineEnd: last ? 'none' : '1px solid var(--border)',
-        cursor: onClick ? 'pointer' : 'default',
-      }}
-      onMouseEnter={e => { if (onClick && !active) e.currentTarget.style.background = '#FAF3F1' }}
-      onMouseLeave={e => { e.currentTarget.style.background = active ? '#F6EBE8' : 'transparent' }}>
-      {active && <span style={{ position: 'absolute', top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: 3, background: '#5D0F0F' }} />}
+      type="button"
+      className={`stat-btn relative text-start px-4 pt-3.5 pb-4${active ? ' is-on' : ''}`}
+      style={{ borderInlineEnd: last ? 'none' : '1px solid var(--border)' }}>
       <p className="eyebrow mb-1.5">{label}</p>
       <p className="text-3xl font-light" style={{ color: color || 'var(--text)' }}>{value}</p>
       <div className="flex items-center gap-1.5 mt-1.5">
@@ -204,8 +197,9 @@ export function RiskRegisterPage() {
 
   const SortHeader = ({ k, children }) => (
     <button onClick={() => handleSort(k)}
-      className='flex items-center gap-1 uppercase text-start'
-      style={{ fontSize: 10.5, letterSpacing: '0.1em', color: sortKey === k ? '#5D0F0F' : '#895353', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: sortKey === k ? 700 : 500 }}>
+      type="button"
+      className='btn-bare flex items-center gap-1 uppercase'
+      style={{ fontSize: 'var(--t-micro)', letterSpacing: '0.1em', color: sortKey === k ? 'var(--crimson)' : 'var(--text-3)', fontWeight: sortKey === k ? 700 : 500 }}>
       {children}
       {sortKey === k && (sortAsc ? <ChevronUp size={11} /> : <ChevronDown size={11} />)}
     </button>
@@ -220,39 +214,33 @@ export function RiskRegisterPage() {
         subtitle={organization?.name}
         actions={
           <div className="flex items-center gap-2">
-            <div className="flex rounded-md border overflow-hidden" style={{ borderColor: '#e9dad7' }}>
+            <div className="seg">
               {[['list', List], ['matrix', LayoutGrid]].map(([v, Icon]) => (
                 <button key={v} onClick={() => setView(v)}
-                  className="px-2.5 py-1.5 transition-colors"
-                  style={{ background: view === v ? '#5D0F0F' : '#fff', color: view === v ? '#fff' : '#97817d' }}>
+                  type="button" className={view === v ? 'is-on' : ''} aria-label={v} aria-pressed={view === v}>
                   <Icon size={13} />
                 </button>
               ))}
             </div>
             <button onClick={exportCSV} title={tx('Export filtered register to CSV')}
-              className="w-8 h-8 flex items-center justify-center rounded-md border transition-colors hover:bg-[#f6eeec]"
-              style={{ borderColor: '#e9dad7', color: '#97817d' }}>
+              className="btn-secondary w-8 h-8">
               <Download size={13} />
             </button>
-            <button onClick={refetch} className="w-8 h-8 flex items-center justify-center rounded-md border transition-colors hover:bg-[#f6eeec]"
-              style={{ borderColor: '#e9dad7', color: '#97817d' }}>
+            <button onClick={refetch} className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             {perms.isManager && (
               <button onClick={() => navigate('/app/risks/tolerances')} title={tx('Set the tolerance rules the gate evaluates')}
-                className="flex items-center gap-1.5 text-xs px-2.5 py-2 rounded-md border transition-colors hover:bg-[#f6eeec]"
-                style={{ borderColor: '#e9dad7', color: 'var(--text-2)' }}>
+                className="btn-secondary">
                 <SlidersHorizontal size={13} /> {tx('Tolerances')}</button>
             )}
             {!perms.isViewer && (
               <button onClick={() => navigate('/app/risks/intake/new')} title={tx('Raise a risk for a risk manager to triage')}
-                className="flex items-center gap-1.5 text-xs px-2.5 py-2 rounded-md border transition-colors hover:bg-[#f6eeec]"
-                style={{ borderColor: '#e9dad7', color: 'var(--text-2)' }}>
+                className="btn-secondary">
                 <Megaphone size={13} /> {tx('Raise a risk')}</button>
             )}
             {perms.canCreateRisk && <button onClick={() => navigate('/app/risks/new')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md"
-              style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
+              className="btn-primary">
               <Plus size={13} /> {tx('Add Risk')}</button>}
           </div>
         }
@@ -261,10 +249,10 @@ export function RiskRegisterPage() {
       <div className="flex-1 overflow-y-auto page-content">
         {/* Risks RISYS raised itself from connector findings, waiting for a decision */}
         {suggested > 0 && (
-          <button type="button" onClick={() => navigate('/app/risks/suggestions')} style={{
-            display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'start', cursor: 'pointer',
+          <button type="button" onClick={() => navigate('/app/risks/suggestions')} className="btn-bare surface-dark" style={{
+            display: 'flex', alignItems: 'center', gap: 12, width: '100%',
             padding: '12px 16px', marginBottom: 16, borderRadius: 'var(--r-md)',
-            background: '#1f1718', color: '#f6eeec', border: 'none',
+            background: '#1f1718', color: '#f6eeec',
           }}>
             <Sparkles size={16} style={{ color: '#f4c27a', flexShrink: 0 }} />
             <span style={{ flex: 1, minWidth: 0 }}>
@@ -300,12 +288,8 @@ export function RiskRegisterPage() {
               style={{ borderColor: '#e9dad7' }} />
           </div>
           <button onClick={() => setQuickFilter(q => q === 'mine' ? '' : 'mine')}
-            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border"
-            style={{
-              borderColor: quickFilter === 'mine' ? '#5D0F0F' : '#e9dad7',
-              background: quickFilter === 'mine' ? '#f6ebe8' : '#fff',
-              color: quickFilter === 'mine' ? '#5D0F0F' : '#97817d',
-            }}>
+            type="button" aria-pressed={quickFilter === 'mine'}
+            className={quickFilter === 'mine' ? 'btn-secondary is-on' : 'btn-secondary'}>
             <User size={11} /> {tx('My Risks')}</button>
           {[
             { value: statusFilter, onChange: setStatusFilter, options: RISK_STATUSES, placeholder: tx('All statuses') },
@@ -325,8 +309,7 @@ export function RiskRegisterPage() {
           ))}
           {hasFilters && (
             <button onClick={clearFilters}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border transition-colors hover:bg-[#f6eeec]"
-              style={{ borderColor: '#e9dad7', background: '#fff', color: '#97817d' }}>
+              type="button" className="btn-ghost">
               <Filter size={11} /> {tx('Clear filters')}</button>
           )}
           <span className='text-xs ms-auto' style={{ color: '#97817d' }}>{filtered.length} {tx('risk')}{filtered.length !== 1 ? 's' : ''}</span>
@@ -351,7 +334,7 @@ export function RiskRegisterPage() {
                 <Trash2 size={11} /> {tx('Delete')}
               </InlineConfirm>
             )}
-            <button onClick={() => setSelected(new Set())} className='text-xs ms-auto' style={{ color: '#97817d', background: 'none', border: 'none', cursor: 'pointer' }}>{tx('Clear selection')}</button>
+            <button type="button" onClick={() => setSelected(new Set())} className='btn-link is-muted ms-auto'>{tx('Clear selection')}</button>
             {bulkBusy && <Spinner size="sm" />}
           </div>
         )}
@@ -377,8 +360,7 @@ export function RiskRegisterPage() {
                 : hasFilters ? tx('Try adjusting your filters') : tx('Start building your risk register')}
             </p>
             {!hasFilters && perms.canCreateRisk && (
-              <button onClick={() => navigate('/app/risks/new')} className="text-xs px-4 py-2 rounded-md"
-                style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>{tx('Add first risk')}</button>
+              <button onClick={() => navigate('/app/risks/new')} className="btn-primary">{tx('Add first risk')}</button>
             )}
           </div>
         ) : (

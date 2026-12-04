@@ -76,12 +76,10 @@ export function ClauseList({ fw, onSelect, selected, search }) {
           <div key={g.id} style={{ borderBottom: '1px solid var(--border)' }}>
             {/* Group header */}
             <button
+              type="button"
               onClick={() => setExpanded(e => ({ ...e, [g.id]: !isOpen }))}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-                padding: '9px 16px', background: 'var(--surface)', border: 'none',
-                cursor: 'pointer', textAlign: 'start',
-              }}
+              className="btn-bare"
+              style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 16px', background: 'var(--surface)' }}
             >
               {isOpen
                 ? <ChevronDown size={13} style={{ color: 'var(--text-3)', flexShrink: 0 }} />
@@ -106,15 +104,13 @@ export function ClauseList({ fw, onSelect, selected, search }) {
                   key={clauseId}
                   type="button"
                   onClick={() => onSelect(`${fw.id} ${clauseId}`, text, fw.id, clauseId)}
+                  className={isSelected ? 'btn-bare' : 'btn-bare row-hover'}
                   style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%',
-                    paddingBlock: 9, paddingInlineStart: 36, paddingInlineEnd: 16, border: 'none', cursor: 'pointer',
-                    textAlign: 'start',
-                    background: isSelected ? '#fdf5f5' : '#fff',
+                    paddingBlock: 9, paddingInlineStart: 36, paddingInlineEnd: 16,
+                    background: isSelected ? 'var(--crimson-wash)' : 'var(--bg-2)',
                     borderTop: '1px solid var(--surface)',
                   }}
-                  onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = '#faf3f1' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = isSelected ? '#fdf5f5' : '#fff' }}
                 >
                   <span style={{
                     fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600,
@@ -159,11 +155,10 @@ export function ClausePickerField({ value, onChange, help }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', gap: 6 }}>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+          className="risys-input"
           style={{
-            flex: 1, textAlign: 'start', padding: '8px 12px', minWidth: 0,
-            border: `1px solid ${open ? 'var(--rose)' : 'var(--border-2)'}`, borderRadius: 'var(--r)', cursor: 'pointer',
-            background: value ? 'var(--crimson-wash)' : 'var(--bg-2)',
-            fontSize: 'var(--t-body)', color: value ? 'var(--crimson)' : 'var(--text-3)',
+            flex: 1, minWidth: 0, cursor: 'pointer', textAlign: 'start',
+            color: value ? 'var(--text)' : 'var(--text-3)',
             fontFamily: value ? 'var(--font-mono)' : 'inherit',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
           }}>

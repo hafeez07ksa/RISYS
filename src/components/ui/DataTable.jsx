@@ -190,12 +190,9 @@ export function DataTable({
                       <button
                         onClick={() => toggleSort(c.key)}
                         aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                        style={{
-                          display: 'inline-flex', alignItems: 'center', gap: 4,
-                          background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-                          font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit',
-                          color: active ? 'var(--crimson)' : 'inherit',
-                        }}
+                        type="button"
+                        className="btn-bare"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: active ? 'var(--crimson)' : 'inherit' }}
                       >
                         {tx(c.header)}
                         {active
@@ -311,12 +308,9 @@ function IconToggle({ children, title, onClick, active }) {
       onClick={onClick}
       title={title}
       aria-label={title}
-      style={{
-        width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        borderRadius: 'var(--r)', border: '1px solid transparent',
-        background: active ? 'var(--surface)' : 'transparent',
-        color: 'var(--text-3)', cursor: 'pointer',
-      }}
+      type="button"
+      className="btn-ghost btn-icon btn-sm"
+      style={active ? { background: 'var(--surface)' } : undefined}
     >
       {children}
     </button>
@@ -395,11 +389,9 @@ export function RowMenu({ children }) {
         onClick={toggle}
         aria-label={tx('Row actions')}
         aria-expanded={open}
-        style={{
-          width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          borderRadius: 'var(--r)', background: open ? 'var(--surface)' : 'transparent',
-          border: 'none', color: 'var(--text-3)', cursor: 'pointer',
-        }}
+        type="button"
+        className="btn-ghost btn-icon btn-sm"
+        style={open ? { background: 'var(--surface)' } : undefined}
       >
         <MoreHorizontal size={14} />
       </button>
@@ -425,16 +417,7 @@ export function RowMenu({ children }) {
 
 export function MenuItem({ children, onClick, danger, icon: Icon }) {
   return (
-    <button
-      onClick={onClick}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'start',
-        padding: '6px 9px', borderRadius: 'var(--r)', border: 'none', background: 'transparent',
-        fontSize: 'var(--t-sm)', color: danger ? 'var(--critical)' : 'var(--text-2)', cursor: 'pointer',
-      }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--hover)')}
-      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-    >
+    <button type="button" onClick={onClick} className={danger ? 'menu-row is-danger' : 'menu-row'}>
       {Icon && <Icon size={13} />}
       {children}
     </button>

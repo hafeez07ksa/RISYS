@@ -31,9 +31,10 @@ export function LinkedFindings({ riskId, member = () => null }) {
       border: '1px solid var(--border)', overflow: 'hidden',
     }}>
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
+        className="btn-bare"
         style={{
-          width: '100%', padding: '10px 14px', background: 'var(--surface)', border: 'none', cursor: 'pointer',
-          borderBottom: open ? '1px solid var(--border-3)' : 'none', textAlign: 'start',
+          width: '100%', padding: '10px 14px', background: 'var(--surface)',
+          borderBottom: open ? '1px solid var(--border-3)' : 'none',
           display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
         }}>
         <ChevronDown size={14} style={{ color: 'var(--text-3)', flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }} />

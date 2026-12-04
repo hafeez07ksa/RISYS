@@ -137,8 +137,7 @@ export function FindingsPage() {
         subtitle={organization?.name}
         actions={
           <button onClick={load}
-            className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-            style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+            className="btn-secondary w-8 h-8">
             <RefreshCw size={13} />
           </button>
         }
@@ -171,8 +170,7 @@ export function FindingsPage() {
               'Connect a platform like Microsoft Entra ID to start surfacing security findings here.'
             )}</p>
             <button onClick={() => navigate('/app/settings')}
-              className="text-xs px-4 py-2 rounded-lg"
-              style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>{tx('Go to Integrations')}</button>
+              className="btn-primary">{tx('Go to Integrations')}</button>
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-4">

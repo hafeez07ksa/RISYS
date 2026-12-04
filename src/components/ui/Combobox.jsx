@@ -278,9 +278,9 @@ export function Combobox({
           {multiple && selectable.length > 1 && (
             <div style={{ display: 'flex', gap: 10, padding: '6px 10px', borderBottom: '1px solid var(--border-3)' }}>
               <button type="button" onClick={() => onChange?.(selectable.map((o) => o.value))}
-                style={{ fontSize: 'var(--t-meta)', color: 'var(--crimson)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{tx('Select all')}</button>
+                className="btn-link" style={{ fontSize: 'var(--t-meta)' }}>{tx('Select all')}</button>
               <button type="button" onClick={() => onChange?.([])}
-                style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{tx('Clear')}</button>
+                className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)' }}>{tx('Clear')}</button>
             </div>
           )}
 

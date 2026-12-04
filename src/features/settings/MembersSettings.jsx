@@ -57,7 +57,7 @@ export function MembersSettings() {
               ? tx(' and their account was permanently deleted.')
               : `. ${result.note || ''}`}
           </p>
-          <button onClick={() => setResult(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2F6B3C' }}><X size={12} /></button>
+          <button type="button" onClick={() => setResult(null)} className="btn-link is-muted" aria-label={tx('Dismiss')}><X size={12} /></button>
         </div>
       )}
 

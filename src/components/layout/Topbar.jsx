@@ -127,15 +127,9 @@ function IconButton({ children, title, onClick, badge }) {
       onClick={onClick}
       title={title}
       aria-label={title}
-      style={{
-        position: 'relative', width: 28, height: 28,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        borderRadius: 'var(--r)', border: '1px solid transparent',
-        background: 'transparent', color: 'var(--text-3)', cursor: 'pointer',
-        transition: 'background var(--dur-2) var(--ease)',
-      }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface)')}
-      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+      type="button"
+      className="btn-ghost btn-icon"
+      style={{ position: 'relative', padding: 6 }}
     >
       {children}
       {badge > 0 && (
@@ -196,10 +190,7 @@ function NotificationsBell() {
           }}>
             <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--text)' }}>{tx('Notifications')}</span>
             {unread > 0 && (
-              <button onClick={markAllRead} style={{
-                display: 'flex', alignItems: 'center', gap: 4, fontSize: 'var(--t-meta)',
-                color: 'var(--crimson)', background: 'none', border: 'none', cursor: 'pointer',
-              }}>
+              <button type="button" onClick={markAllRead} className="btn-link" style={{ fontSize: 'var(--t-meta)' }}>
                 <CheckCheck size={12} /> {tx('Mark all read')}</button>
             )}
           </div>
@@ -212,9 +203,11 @@ function NotificationsBell() {
               <button
                 key={n.id}
                 onClick={() => handleClick(n)}
+                type="button"
+                className="btn-bare row-hover"
                 style={{
-                  display: 'block', width: '100%', textAlign: 'start', padding: '9px 12px', cursor: 'pointer',
-                  background: n.read_at ? 'var(--bg-2)' : '#fdf7f7', border: 'none',
+                  display: 'block', width: '100%', padding: '9px 12px',
+                  background: n.read_at ? 'var(--bg-2)' : 'var(--hover)',
                   borderBottom: '1px solid var(--border-3)',
                 }}
               >
@@ -284,11 +277,9 @@ function ProfileMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-label={tx('Account menu')}
         aria-expanded={open}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 5, padding: '3px 5px 3px 3px',
-          borderRadius: 'var(--r-full)', border: '1px solid transparent',
-          background: open ? 'var(--surface)' : 'transparent', cursor: 'pointer',
-        }}
+        type="button"
+        className="btn-ghost"
+        style={{ gap: 5, padding: '3px 5px 3px 3px', borderRadius: 'var(--r-full)', ...(open ? { background: 'var(--surface)' } : null) }}
       >
         <span style={{
           width: 24, height: 24, borderRadius: 999, background: 'var(--crimson)', color: '#fff',
@@ -313,12 +304,9 @@ function ProfileMenu() {
           <LanguageSwitch variant="menu" />
           <MenuLink icon={Settings} to="/app/settings" onClick={() => setOpen(false)}>{tx('Settings')}</MenuLink>
           <button
+            type="button"
             onClick={async () => { await signOut(); navigate('/login') }}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'start',
-              padding: '6px 9px', borderRadius: 'var(--r)', border: 'none', background: 'transparent',
-              fontSize: 'var(--t-sm)', color: 'var(--text-2)', cursor: 'pointer',
-            }}
+            className="menu-row"
           >
             <LogOut size={13} className='rtl-flip' /> {tx('Sign out')}</button>
         </div>
@@ -332,10 +320,8 @@ function MenuLink({ icon: Icon, to, children, onClick }) {
     <Link
       to={to}
       onClick={onClick}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 8, padding: '6px 9px',
-        borderRadius: 'var(--r)', fontSize: 'var(--t-sm)', color: 'var(--text-2)', textDecoration: 'none',
-      }}
+      className="menu-row"
+      style={{ textDecoration: 'none' }}
     >
       <Icon size={13} /> {children}
     </Link>

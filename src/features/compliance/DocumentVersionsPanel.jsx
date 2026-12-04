@@ -106,8 +106,7 @@ export function DocumentVersionsPanel({ frameworkId, requirementId, canManage })
                   </span>
                 )}
                 <button type="button" onClick={() => setOpenId(open ? null : doc.id)} aria-expanded={open}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', padding: 0,
-                    cursor: 'pointer', fontSize: 'var(--t-meta)', color: 'var(--text-2)' }}>
+                  className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)' }}>
                   <History size={12} /> {doc.versions.length} {doc.versions.length === 1 ? tx('version') : tx('versions')}
                 </button>
                 {canManage && (
@@ -130,7 +129,7 @@ export function DocumentVersionsPanel({ frameworkId, requirementId, canManage })
                       fontSize: 'var(--t-meta)', color: v.superseded_at ? 'var(--text-3)' : 'var(--text-2)' }}>
                       <span className="tnum" style={{ fontWeight: 600, minWidth: 28 }}>v{v.version_no}</span>
                       <button type="button" onClick={() => openFile(v.storage_path)}
-                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--crimson)', fontSize: 'inherit' }}>
+                        className="btn-link" style={{ fontSize: 'inherit' }}>
                         {v.file_name}
                       </button>
                       <span>{when(v.uploaded_at)} · {nameOf(v.uploaded_by)}</span>

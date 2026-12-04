@@ -46,12 +46,7 @@ export function SettingsPage() {
         <div className="flex gap-0 mb-6" style={{ borderBottom: '1px solid #e5e0e0' }}>
           {TABS.map(tab => (
             <button key={tab.id} onClick={() => setActive(tab.id)}
-              className={clsx('px-4 py-2.5 text-xs transition-colors -mb-px border-b-2')}
-              style={{
-                color: active === tab.id ? '#1a1314' : '#8a7070',
-                borderBottomColor: active === tab.id ? '#5D0F0F' : 'transparent',
-                fontWeight: active === tab.id ? 500 : 400,
-              }}>
+              type="button" className={active === tab.id ? 'tab-btn is-active' : 'tab-btn'}>
               {tab.label}
             </button>
           ))}

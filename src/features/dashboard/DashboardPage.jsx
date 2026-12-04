@@ -71,14 +71,14 @@ export function DashboardPage() {
           <div className="db-actions">
             {!perms.isReadOnly && (
               <>
-                <Link to="/app/tasks/new" className="db-btn"><CheckSquare2 size={14} /> {tx('New task')}</Link>
-                <Link to="/app/incidents/new" className="db-btn"><AlertTriangle size={14} /> {tx('Raise incident')}</Link>
+                <Link to="/app/tasks/new" className="btn-secondary"><CheckSquare2 size={14} /> {tx('New task')}</Link>
+                <Link to="/app/incidents/new" className="btn-secondary"><AlertTriangle size={14} /> {tx('Raise incident')}</Link>
               </>
             )}
             {perms.canCreateRisk && (
-              <Link to="/app/risks/new" className="db-btn db-btn--primary"><Plus size={14} /> {tx('New risk')}</Link>
+              <Link to="/app/risks/new" className="btn-primary"><Plus size={14} /> {tx('New risk')}</Link>
             )}
-            <button onClick={refresh} className="db-btn db-btn--icon" title={tx('Refresh')} aria-label={tx('Refresh')}>
+            <button onClick={refresh} className="btn-secondary btn-icon" title={tx('Refresh')} aria-label={tx('Refresh')}>
               <RefreshCw size={14} className={refreshing ? 'is-spinning' : ''} />
             </button>
           </div>

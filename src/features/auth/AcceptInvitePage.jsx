@@ -218,9 +218,7 @@ export function AcceptInvitePage() {
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border)' }}>
         {[['signup', 'Create account'], ['login', 'I have an account']].map(([m, label]) => (
           <button key={m} onClick={() => { setMode(m); setError('') }}
-            style={{ flex: 1, padding: '11px 0', fontSize: 12.5, fontWeight: 500, cursor: 'pointer', background: 'none', border: 'none',
-              borderBottom: mode === m ? '2px solid var(--crimson)' : '2px solid transparent',
-              color: mode === m ? 'var(--crimson)' : 'var(--text-3)' }}>
+            type="button" className={mode === m ? 'tab-btn is-active' : 'tab-btn'} style={{ flex: 1, justifyContent: 'center', padding: '11px 0' }}>
             {label}
           </button>
         ))}

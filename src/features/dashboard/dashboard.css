@@ -60,31 +60,7 @@
 }
 .db-meta-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--border-2); }
 .db-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.db-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding-inline: 12px;
-  border-radius: 10px;
-  font-size: var(--t-sm);
-  font-weight: 500;
-  color: var(--text-2);
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  box-shadow: var(--e-1);
-  transition: background var(--dur-2), border-color var(--dur-2), transform var(--dur-2);
-  white-space: nowrap;
-}
-.db-btn:hover { background: var(--hover); border-color: var(--border-2); }
-.db-btn--primary {
-  color: var(--on-dark);
-  background: linear-gradient(180deg, var(--crimson-2), var(--crimson));
-  border-color: var(--crimson);
-}
-.db-btn--primary:hover { background: var(--crimson-2); border-color: var(--crimson-2); }
-.db-btn--icon { width: 34px; padding: 0; justify-content: center; }
-.db-btn svg.is-spinning { animation: db-spin 0.9s linear infinite; }
+.is-spinning { animation: db-spin 0.9s linear infinite; }
 @keyframes db-spin { to { transform: rotate(360deg); } }
 
 /* ── KPI cards ────────────────────────────────────────────────────────────── */
@@ -105,19 +81,8 @@
   transition: box-shadow var(--dur-3) var(--ease), transform var(--dur-3) var(--ease), border-color var(--dur-2);
   overflow: hidden;
 }
-.db-kpi:hover { box-shadow: var(--db-shadow-hover); transform: translateY(-2px); border-color: var(--border-2); }
-.db-kpi--alert {
-  background: linear-gradient(160deg, #fff6f5 0%, #ffffff 62%);
-  border-color: #f2d3cf;
-}
-.db-kpi--alert::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--crimson-3), #d0605a);
-}
+.db-kpi:hover { border-color: var(--border-2); }
+.db-kpi--alert { border-color: #f2d3cf; }
 .db-kpi-top { display: flex; align-items: center; gap: 10px; }
 .db-kpi-icon {
   width: 36px; height: 36px;
@@ -650,7 +615,7 @@ a.db-identity:hover { background: var(--surface-2); }
   background: var(--on-dark);
   transition: transform var(--dur-2), box-shadow var(--dur-2);
 }
-.db-highlight-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -8px rgba(0,0,0,0.45); }
+.db-highlight-btn:hover { box-shadow: 0 8px 20px -8px rgba(0,0,0,0.45); }
 
 /* ── Entrance ─────────────────────────────────────────────────────────────── */
 .db-rise { animation: db-rise 0.5s var(--ease) both; }

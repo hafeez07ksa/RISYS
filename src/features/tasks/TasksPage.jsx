@@ -66,8 +66,8 @@ function TaskCard({ task, memberName, onUpdate, onClick }) {
       className="p-3 rounded-xl mb-2 cursor-pointer transition-colors hover:shadow-sm"
       style={{ background: '#fff', border: '1px solid #e5e0e0' }}>
       <div className="flex items-start gap-2">
-        <button onClick={cycleStatus} className="mt-0.5 flex-shrink-0 transition-opacity hover:opacity-70"
-          style={{ color: s.color, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+        <button type="button" onClick={cycleStatus} className="btn-bare mt-0.5 flex-shrink-0 transition-opacity hover:opacity-70"
+          style={{ color: s.color }}>
           {updating ? <Spinner size="sm" /> : <StatusIcon size={15} strokeWidth={1.5} />}
         </button>
         <div className="flex-1 min-w-0">
@@ -224,26 +224,22 @@ export function TasksPage() {
         subtitle={organization?.name}
         actions={
           <div className="flex items-center gap-2">
-            <button onClick={refetch}
-              className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+            <button type="button" onClick={refetch} aria-label={tx('Refresh')}
+              className="btn-secondary btn-icon">
               <RefreshCw size={13} />
             </button>
-            <div className="flex rounded-md overflow-hidden border" style={{ borderColor: '#e5e0e0' }}>
+            <div className="seg">
               <button onClick={() => setView('list')}
-                className="px-2.5 py-1.5 transition-colors"
-                style={{ background: view === 'list' ? '#f5f3f3' : '#fff', color: view === 'list' ? '#1a1314' : '#8a7070' }}>
+                type="button" className={view === 'list' ? 'is-on' : ''} aria-pressed={view === 'list'}>
                 <List size={13} />
               </button>
               <button onClick={() => setView('kanban')}
-                className="px-2.5 py-1.5 transition-colors"
-                style={{ background: view === 'kanban' ? '#f5f3f3' : '#fff', color: view === 'kanban' ? '#1a1314' : '#8a7070', borderInlineStart: '1px solid #e5e0e0' }}>
+                type="button" className={view === 'kanban' ? 'is-on' : ''} aria-pressed={view === 'kanban'}>
                 <LayoutGrid size={13} />
               </button>
             </div>
             <button onClick={() => navigate('/app/tasks/new')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md"
-              style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
+              className="btn-primary">
               <Plus size={13} /> {tx('New Task')}</button>
           </div>
         }
@@ -294,8 +290,7 @@ export function TasksPage() {
           </div>
           {(search || priorityFilter || statusFilter) && (
             <button onClick={() => { setSearch(''); setPriorityFilter(''); setStatusFilter('') }}
-              className="text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>{tx('Clear')}</button>
+              className="btn-secondary">{tx('Clear')}</button>
           )}
         </div>
 
@@ -312,8 +307,7 @@ export function TasksPage() {
             </p>
             {tasks.length === 0 && (
               <button onClick={() => navigate('/app/tasks/new')}
-                className="text-xs px-4 py-2 rounded-md"
-                style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>{tx('Create first task')}</button>
+                className="btn-primary">{tx('Create first task')}</button>
             )}
           </div>
         ) : view === 'kanban' ? (

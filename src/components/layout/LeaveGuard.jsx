@@ -169,7 +169,7 @@ function LeaveBar({ onStay, onLeave }) {
       role="alertdialog"
       aria-live="assertive"
       aria-label={tx('Unsaved changes')}
-      className="anim-pop"
+      className="anim-pop surface-dark"
       style={{
         pointerEvents: 'auto', transformOrigin: 'bottom center',
         width: 'min(620px, 100%)',
@@ -192,14 +192,8 @@ function LeaveBar({ onStay, onLeave }) {
         </p>
       </div>
       <div style={{ display: 'flex', gap: 8, marginInlineStart: 'auto' }}>
-        <button type="button" onClick={onLeave} style={{
-          fontSize: 12.5, fontWeight: 500, padding: '8px 12px', borderRadius: 8, cursor: 'pointer',
-          background: 'transparent', color: '#e9d9d6', border: '1px solid rgba(246,238,236,0.25)',
-        }}>{tx('Leave without saving')}</button>
-        <button type="button" ref={stayRef} onClick={onStay} style={{
-          fontSize: 12.5, fontWeight: 600, padding: '8px 14px', borderRadius: 8, cursor: 'pointer',
-          background: '#f6eeec', color: '#1f1718', border: 'none',
-        }}>{tx('Stay and keep editing')}</button>
+        <button type="button" onClick={onLeave} className="btn-secondary">{tx('Leave without saving')}</button>
+        <button type="button" ref={stayRef} onClick={onStay} className="btn-primary">{tx('Stay and keep editing')}</button>
       </div>
     </div>
     </div>

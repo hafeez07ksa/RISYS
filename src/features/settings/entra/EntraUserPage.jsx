@@ -106,8 +106,7 @@ export function EntraUserPage() {
         subtitle={tx('Security Findings · Microsoft Entra ID · User Profile')}
         actions={
           <button onClick={() => navigate('/app/findings/entra')}
-            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-            style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+            className="btn-secondary">
             <ArrowLeft size={13} className='rtl-flip' /> {tx('Back to Directory')}</button>
         }
       />
@@ -230,10 +229,10 @@ export function EntraUserPage() {
                         </div>
                         <div style={{ display: 'flex', gap: 8 }}>
                           <button onClick={() => navigate('/app/risks/triage', { state: { finding: toTriageState(normFinding) } })}
-                            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, padding: '10px 16px', borderRadius: 8, cursor: 'pointer', background: '#5D0F0F', color: '#fff', border: 'none' }}>
+                            type="button" className="btn-primary btn-lg" style={{ flex: 1 }}>
                             <ShieldAlert size={14} /> {tx('Triage finding')}</button>
                           <button onClick={() => setRaisingFor(raisingFor === normFinding.id ? null : normFinding.id)}
-                            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, padding: '10px 16px', borderRadius: 8, cursor: 'pointer', background: '#fff', color: '#4a3a3a', border: '1px solid #e5e0e0' }}>
+                            type="button" className="btn-secondary btn-lg" style={{ flex: 1 }}>
                             <AlertCircle size={14} /> {tx('Raise Incident')}</button>
                         </div>
                         {raisingFor === normFinding.id && <RaiseIncidentInline finding={normFinding} onCancel={() => setRaisingFor(null)} />}

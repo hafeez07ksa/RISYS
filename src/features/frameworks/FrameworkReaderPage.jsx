@@ -144,7 +144,6 @@ function GroupBlock({ group, fw, idKey, textKey }) {
         display: 'grid', gridTemplateColumns: '112px 1fr',
         background: 'var(--surface)',
         borderBottom: '1px solid var(--border)',
-        borderInlineStart: `3px solid ${fw.color}`,
       }}>
         <div style={{ padding: '11px 14px', borderInlineEnd: '1px solid var(--border)' }}>
           <span style={{
@@ -281,12 +280,11 @@ export function FrameworkReaderPage({ frameworkId, onBack }) {
           />
           {search && (
             <button
+              type="button"
               onClick={() => setSearch('')}
-              style={{
-                position: 'absolute', insetInlineEnd: 9, top: '50%', transform: 'translateY(-50%)',
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--text-3)', padding: 2, display: 'flex',
-              }}
+              aria-label={tx('Clear search')}
+              className="btn-link is-muted"
+              style={{ position: 'absolute', insetInlineEnd: 9, top: '50%', transform: 'translateY(-50%)' }}
             >
               <X size={13} />
             </button>

@@ -13,18 +13,7 @@ import { tx } from '@/lib/i18n'
  */
 export function BackLink({ to, label, children, style }) {
   return (
-    <button
-      onClick={to}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: 5,
-        background: 'none', border: 'none', padding: '2px 0',
-        cursor: 'pointer', fontSize: 'var(--t-sm)', color: 'var(--text-3)',
-        transition: 'color var(--dur-2) var(--ease)',
-        ...style,
-      }}
-      onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--crimson)')}
-      onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-3)')}
-    >
+    <button type="button" onClick={to} className="btn-link is-muted" style={{ padding: '2px 0', ...style }}>
       <ArrowLeft size={13} style={{ flexShrink: 0 }} className='rtl-flip' />
       {children ?? <>{tx('Back to')} {label}</>}
     </button>

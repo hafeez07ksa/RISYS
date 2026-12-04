@@ -133,10 +133,7 @@ export function TriagePage() {
   return (
     <div className="h-full flex flex-col" style={{ background: 'var(--bg)' }}>
       <header style={{ padding: 'var(--s-4) var(--gutter)', borderBottom: '1px solid var(--border)', background: 'var(--bg-2)', flexShrink: 0 }}>
-        <button onClick={goBack} style={{
-          display: 'flex', alignItems: 'center', gap: 5, fontSize: 'var(--t-meta)', color: 'var(--text-3)',
-          background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginBottom: 7,
-        }}>
+        <button type="button" onClick={goBack} className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)', marginBottom: 7 }}>
           <ArrowLeft size={13} className='rtl-flip' /> {tx('Back to findings')}</button>
         <h1 style={{ fontSize: 'var(--t-page)', fontWeight: 600, color: 'var(--text)' }}>{tx('Triage finding')}</h1>
         <p style={{ fontSize: 'var(--t-sm)', color: 'var(--text-3)', marginTop: 2 }}>{tx(
@@ -282,11 +279,7 @@ export function TriagePage() {
                   return (
                     <button key={r.value} type="button" disabled={!canAct}
                       onClick={() => setCloseForm(f => ({ ...f, reason_code: r.value }))}
-                      style={{
-                        textAlign: 'start', padding: '9px 11px', borderRadius: 'var(--r-md)', cursor: canAct ? 'pointer' : 'default',
-                        border: `1px solid ${active ? 'var(--crimson)' : 'var(--border)'}`,
-                        background: active ? 'var(--crimson-wash)' : 'var(--bg-2)',
-                      }}>
+                      className={active ? 'choice-btn is-soft is-on' : 'choice-btn is-soft'}>
                       <span style={{ display: 'block', fontSize: 'var(--t-sm)', fontWeight: 500, color: 'var(--text)' }}>{r.label}</span>
                       <span style={{ display: 'block', fontSize: 'var(--t-meta)', color: 'var(--text-3)', marginTop: 1 }}>{r.desc}</span>
                     </button>

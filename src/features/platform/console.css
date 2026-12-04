@@ -118,9 +118,8 @@
   text-decoration: none; color: inherit;
   transition: box-shadow var(--dur-3) var(--ease), transform var(--dur-3) var(--ease), border-color var(--dur-2);
 }
-a.pc-kpi:hover { box-shadow: var(--pc-shadow-hover); transform: translateY(-2px); border-color: var(--border-2); }
-.pc-kpi--alert { background: linear-gradient(160deg, #fff7ef 0%, #ffffff 62%); border-color: #f0dcb8; }
-.pc-kpi--alert::before { content: ''; position: absolute; inset-block-start: 0; inset-inline: 0; height: 3px; background: linear-gradient(90deg, #b7791f, #e0a93b); }
+a.pc-kpi:hover { border-color: var(--border-2); }
+.pc-kpi--alert { border-color: #f0dcb8; }
 .pc-kpi-top { display: flex; align-items: center; gap: 10px; }
 .pc-kpi-icon { width: 36px; height: 36px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pc-kpi-label { font-size: var(--t-sm); color: var(--text-2); font-weight: 500; flex: 1; min-width: 0; }
@@ -241,7 +240,7 @@ a.pc-row:hover { background: var(--hover); }
   text-decoration: none; color: inherit;
   transition: border-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2);
 }
-.pc-tile:hover { border-color: var(--border-2); box-shadow: var(--pc-shadow-hover); transform: translateY(-1px); background: #fff; }
+.pc-tile:hover { border-color: var(--border-2); box-shadow: var(--pc-shadow-hover); background: #fff; }
 .pc-tile-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .pc-tile-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-tile-meta { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

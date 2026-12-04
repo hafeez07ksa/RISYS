@@ -73,13 +73,7 @@ export function OAuthButtons({ redirectTo, dividerLabel = 'or' }) {
       </div>
       {PROVIDERS.map(p => (
         <button key={p.id} type="button" onClick={() => go(p)} disabled={busy !== null}
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
-            width: '100%', padding: '9px 0', borderRadius: 8, cursor: 'pointer',
-            fontSize: 12.5, fontWeight: 500, color: 'var(--text)',
-            background: '#fff', border: '1px solid var(--border-2)',
-            opacity: busy && busy !== p.id ? 0.5 : 1,
-          }}>
+          className="btn-secondary btn-lg" style={{ width: '100%', gap: 9 }}>
           <p.Icon />
           {busy === p.id ? tx('Redirecting…') : p.label}
         </button>

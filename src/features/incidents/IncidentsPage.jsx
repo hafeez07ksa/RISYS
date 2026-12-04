@@ -28,8 +28,7 @@ function FilterSelect({ value, onChange, options, placeholder }) {
 function StatPill({ label, count, active, onClick }) {
   return (
     <button onClick={onClick}
-      className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors border"
-      style={{ background: active ? '#fdf5f5' : '#fff', borderColor: active ? '#f0dada' : '#e5e0e0', color: active ? '#5D0F0F' : '#4a3a3a' }}>
+      type="button" aria-pressed={active} className={active ? 'chip-btn is-on' : 'chip-btn'}>
       <span className="font-semibold text-sm">{count}</span>
       {label}
     </button>
@@ -91,13 +90,11 @@ export function IncidentsPage() {
         actions={
           <div className="flex items-center gap-2">
             <button onClick={refetch}
-              className="w-8 h-8 flex items-center justify-center rounded-md border transition-colors hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+              className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             <button onClick={() => navigate('/app/incidents/new')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md transition-colors"
-              style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
+              className="btn-primary">
               <Plus size={13} /> {tx('Raise Incident')}</button>
           </div>
         }
@@ -126,8 +123,7 @@ export function IncidentsPage() {
           <FilterSelect value={statusFilter}   onChange={setStatusFilter}   options={STATUSES}   placeholder={tx('All statuses')} />
           {(severityFilter || statusFilter || search) && (
             <button onClick={() => { setSeverityFilter(''); setStatusFilter(''); setSearch('') }}
-              className="text-xs px-3 py-2 rounded-md border transition-colors hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>{tx('Clear')}</button>
+              className="btn-secondary">{tx('Clear')}</button>
           )}
         </div>
 
@@ -143,8 +139,7 @@ export function IncidentsPage() {
             </p>
             {!search && !severityFilter && !statusFilter && (
               <button onClick={() => navigate('/app/incidents/new')}
-                className="text-xs px-4 py-2 rounded-md"
-                style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>{tx('Raise first incident')}</button>
+                className="btn-primary">{tx('Raise first incident')}</button>
             )}
           </div>
         ) : (

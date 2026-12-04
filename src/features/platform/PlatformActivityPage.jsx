@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { History } from 'lucide-react'
 import { usePlatform } from '@/hooks/usePlatform'
 import { Spinner } from '@/components/ui/Spinner'
+import { SelectField } from '@/components/ui/Combobox'
 import {
   PlatformShell, Card, Table, Td, Empty, SearchInput, ActionChip, MetaSummary,
   ErrorNote, ACTION_LABELS, fmtDateTime, ago,
@@ -40,11 +41,8 @@ export function PlatformActivityPage() {
       <Card pad={false} title="Audit trail" icon={History} caption="append-only">
         <div className="pc-toolbar">
           <SearchInput value={q} onChange={setQ} placeholder="Company, staff member, reason…" width={300} />
-          <select className="risys-input" value={action} onChange={(e) => setAction(e.target.value)}
-            style={{ fontSize: 12.5, width: 'auto', minWidth: 190, borderRadius: 9 }}>
-            <option value="">All actions</option>
-            {Object.entries(ACTION_LABELS).map(([value, [label]]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          <SelectField value={action} onChange={(e) => setAction(e.target.value)}
+            options={[{ value: '', label: 'All actions' }, ...Object.entries(ACTION_LABELS).map(([value, [label]]) => ({ value, label }))]} />
           {busy && <Spinner size="sm" />}
         </div>
 

@@ -93,13 +93,7 @@ function Rating({ value, onChange, scale }) {
         const active = Number(value) === Number(s.value)
         return (
           <button key={s.value} type="button" onClick={() => onChange(s.value)}
-            style={{
-              flex: 1, padding: '8px 3px', borderRadius: 'var(--r-md)', cursor: 'pointer',
-              border: `1px solid ${active ? 'var(--crimson)' : 'var(--border-2)'}`,
-              background: active ? 'var(--crimson)' : 'var(--bg-2)',
-              color: active ? '#fff' : 'var(--text-2)',
-              transition: 'all var(--dur-2) var(--ease)',
-            }}>
+            className={active ? 'choice-btn is-on' : 'choice-btn'}>
             <span className="tnum" style={{ display: 'block', fontSize: 'var(--t-body)', fontWeight: active ? 600 : 500 }}>{s.value}</span>
             <span style={{ display: 'block', fontSize: 'var(--t-micro)', marginTop: 1, opacity: active ? 0.9 : 0.65 }}>{s.label}</span>
           </button>
@@ -238,10 +232,7 @@ export function RiskFormPage() {
         background: 'var(--bg-2)', flexShrink: 0,
       }}>
         <button onClick={() => navigate(isEdit ? `/app/risks/${id}` : '/app/risks')}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 5, fontSize: 'var(--t-meta)',
-            color: 'var(--text-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginBottom: 7,
-          }}>
+          type="button" className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)', marginBottom: 7 }}>
           <ArrowLeft size={13} className='rtl-flip' /> {isEdit ? tx('Back to risk') : tx('Back to Risk Register')}
         </button>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>

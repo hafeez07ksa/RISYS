@@ -30,18 +30,11 @@ function FrameworkRow({ fw, active, onOpen }) {
 
   return (
     <button
+      type="button"
       onClick={() => onOpen(fw.id)}
-      className="card"
-      style={{
-        padding: 0, textAlign: 'start', cursor: 'pointer', width: '100%',
-        display: 'flex', alignItems: 'stretch',
-        transition: 'box-shadow 0.15s, transform 0.15s',
-        opacity: active ? 1 : 0.92,
-      }}
-      onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 4px 16px rgba(26,19,20,0.10)'; e.currentTarget.style.transform = 'translateY(-1px)' }}
-      onMouseLeave={e => { e.currentTarget.style.boxShadow = ''; e.currentTarget.style.transform = '' }}
+      className="btn-bare card card-hover"
+      style={{ width: '100%', display: 'flex', alignItems: 'stretch', opacity: active ? 1 : 0.92 }}
     >
-      <div style={{ width: 4, background: fw.color, borderRadius: '12px 0 0 12px', flexShrink: 0 }} />
 
       <div style={{ flex: 1, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
         <div style={{ flex: 1, minWidth: 0 }}>

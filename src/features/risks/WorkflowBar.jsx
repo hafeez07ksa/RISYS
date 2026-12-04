@@ -19,11 +19,11 @@ const ICONS = {
 // used to blank the whole bar.
 const FallbackIcon = Send
 
-const STYLES = {
-  primary: { background: 'var(--crimson)', color: '#fff', border: '1px solid var(--crimson)' },
-  success: { background: '#2F6B3C', color: '#fff', border: '1px solid #2F6B3C' },
-  danger:  { background: '#fff', color: '#8C1616', border: '1px solid #F0CECE' },
-  neutral: { background: '#fff', color: 'var(--text-2)', border: '1px solid var(--border-2)' },
+const CLASSES = {
+  primary: 'btn-primary',
+  success: 'btn-primary',
+  danger:  'btn-secondary is-danger',
+  neutral: 'btn-secondary',
 }
 
 /**
@@ -108,7 +108,7 @@ export function WorkflowBar({ risk, member, onChanged, perms, treatmentReadiness
             return (
               <button key={a.action} onClick={() => !notReady(a) && handleClick(a)} disabled={busy || notReady(a)}
                 title={notReady(a) ? treatmentReadiness.blockers.join(' ') : a.hint}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, padding: '7px 14px', borderRadius: 8, cursor: busy ? 'wait' : notReady(a) ? 'not-allowed' : 'pointer', opacity: busy || notReady(a) ? 0.55 : 1, ...STYLES[a.style] }}>
+                type="button" className={CLASSES[a.style]} style={busy ? { cursor: 'wait' } : undefined}>
                 {busy ? <Spinner size="sm" /> : <Icon size={13} />}
                 {a.label}
               </button>
@@ -147,7 +147,7 @@ export function WorkflowBar({ risk, member, onChanged, perms, treatmentReadiness
           <div style={{ display: 'flex', gap: 8, marginTop: 8, justifyContent: 'flex-end' }}>
             <button onClick={() => setConfirming(null)} className="btn-secondary" style={{ fontSize: 12 }}>{tx('Cancel')}</button>
             <button onClick={() => run(confirming, comment)} disabled={!comment.trim() || busy}
-              style={{ fontSize: 12, fontWeight: 500, padding: '7px 14px', borderRadius: 8, cursor: 'pointer', opacity: !comment.trim() ? 0.5 : 1, ...STYLES[confirming.style] }}>{tx('Confirm')} {confirming.label}
+              type="button" className={CLASSES[confirming.style]}>{tx('Confirm')} {confirming.label}
             </button>
           </div>
         </div>

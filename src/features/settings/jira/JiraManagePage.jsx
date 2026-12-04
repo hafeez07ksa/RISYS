@@ -129,12 +129,10 @@ export function JiraManagePage() {
         actions={
           <div className="flex items-center gap-2">
             <button onClick={() => navigate('/app/incidents')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border transition-colors hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>{tx('View incidents')} <ArrowRight size={13} className='rtl-flip' />
+              className="btn-secondary">{tx('View incidents')} <ArrowRight size={13} className='rtl-flip' />
             </button>
             <button onClick={() => navigate('/app/settings')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border transition-colors hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <ArrowLeft size={13} className='rtl-flip' /> {tx('Back')}</button>
           </div>
         }
@@ -224,12 +222,7 @@ export function JiraManagePage() {
             { id: 'settings', label: tx('Settings'),            icon: Settings  },
           ].map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setTab(id)}
-              className="flex items-center gap-1.5 px-4 py-2.5 text-xs -mb-px border-b-2 transition-colors"
-              style={{
-                color: tab === id ? '#1a1314' : '#8a7070',
-                borderBottomColor: tab === id ? '#5D0F0F' : 'transparent',
-                fontWeight: tab === id ? 500 : 400,
-              }}>
+              type="button" className={tab === id ? 'tab-btn is-active' : 'tab-btn'}>
               <Icon size={13} />{label}
             </button>
           ))}
@@ -280,8 +273,7 @@ export function JiraManagePage() {
                           </span>
                         </div>
                         <button onClick={() => deleteMapping(m.id)}
-                          className="p-1.5 rounded-md transition-colors hover:bg-[#fef2f2] justify-self-center"
-                          style={{ color: '#d4cccc' }}>
+                          type="button" className="btn-ghost btn-icon btn-sm is-danger justify-self-center">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -325,8 +317,7 @@ export function JiraManagePage() {
 
                   <button onClick={handleAdd}
                     disabled={saving || !newType || (newType === '__custom__' && !customType.trim())}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold flex-shrink-0"
-                    style={{ background: '#5D0F0F', color: '#fff', border: 'none', opacity: (saving || !newType || (newType === '__custom__' && !customType.trim())) ? 0.5 : 1 }}>
+                    className="btn-primary flex-shrink-0">
                     {saving ? <Spinner size="sm" /> : <Plus size={13} />} {tx('Add')}</button>
                 </div>
                 {error && <p className="text-xs text-red-600 mt-2">{error}</p>}

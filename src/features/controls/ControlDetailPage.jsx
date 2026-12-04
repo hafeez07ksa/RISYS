@@ -232,7 +232,7 @@ function EvidenceTab({ control, canManage }) {
               )}
               {canManage && (
                 <button onClick={() => deleteEvidence(ev.id)}
-                  style={{ color: 'var(--text-3)', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0, padding: 4 }}>
+                  type="button" className="btn-ghost btn-icon btn-sm is-danger" style={{ flexShrink: 0 }}>
                   <Trash2 size={14} />
                 </button>
               )}
@@ -265,8 +265,8 @@ function RisksTab({ control }) {
         const level = getRiskLevel(r.inherent_score || 0)
         return (
           <button key={r.id} onClick={() => navigate(`/app/risks/${r.id}`)}
-            className="card row-hover"
-            style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start', width: '100%', border: '1px solid var(--border)', cursor: 'pointer' }}>
+            type="button" className="btn-bare card row-hover"
+            style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, width: '100%', border: '1px solid var(--border)' }}>
             <ShieldAlert size={16} style={{ color: 'var(--taupe)', flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 2 }}>{r.title}</p>
@@ -366,7 +366,7 @@ export function ControlDetailPage() {
     <div style={{ padding: '80px 28px', textAlign: 'center' }}>
       <p style={{ color: 'var(--text-3)', fontSize: 13 }}>{tx('Control not found.')}</p>
       <button onClick={() => navigate('/app/controls')}
-        style={{ color: 'var(--crimson)', fontSize: 12, marginTop: 8, background: 'none', border: 'none', cursor: 'pointer' }}>{tx('← Back to Controls')}</button>
+        type="button" className="btn-link" style={{ marginTop: 8 }}>{tx('← Back to Controls')}</button>
     </div>
   )
 
@@ -379,7 +379,7 @@ export function ControlDetailPage() {
       {/* Breadcrumb */}
       <div style={{ padding: '14px 28px 0', display: 'flex', alignItems: 'center', gap: 6 }}>
         <button onClick={() => navigate('/app/controls')}
-          style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-3)', fontSize: 12, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+          type="button" className="btn-link is-muted">
           <ArrowLeft size={13} className='rtl-flip' /> {tx('Controls')}</button>
         <ChevronRight size={11} style={{ color: 'var(--border-2)' }} className='rtl-flip' />
         <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{control.control_id || control.id.slice(0, 8)}</span>
@@ -476,14 +476,7 @@ export function ControlDetailPage() {
           <div style={{ display: 'flex', gap: 0, margin: '0 -24px', borderTop: '1px solid var(--border)' }}>
             {TABS.map(t => (
               <button key={t.id} onClick={() => setTab(t.id)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  padding: '12px 20px', fontSize: 13, fontWeight: 500,
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  color: tab === t.id ? 'var(--crimson)' : 'var(--text-3)',
-                  borderBottom: tab === t.id ? '2px solid var(--crimson)' : '2px solid transparent',
-                  marginBottom: -1,
-                }}>
+                type="button" className={tab === t.id ? 'tab-btn is-active' : 'tab-btn'} style={{ padding: '12px 20px' }}>
                 <t.icon size={14} />
                 {t.label}
               </button>

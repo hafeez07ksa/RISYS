@@ -133,8 +133,7 @@ export function TaskDetailPage() {
         actions={
           <div className="flex items-center gap-2">
             <button onClick={load}
-              className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+              className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             <InlineConfirm triggerClassName="btn-secondary" triggerStyle={{ color: 'var(--critical)', borderColor: 'var(--critical-bd)' }}
@@ -147,8 +146,7 @@ export function TaskDetailPage() {
               <Trash2 size={13} /> {tx('Delete')}
             </InlineConfirm>
             <button onClick={() => navigate('/app/tasks')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <ArrowLeft size={13} className='rtl-flip' /> {tx('Back')}</button>
           </div>
         }
@@ -186,8 +184,7 @@ export function TaskDetailPage() {
               {/* Quick complete */}
               {task.status !== 'done' && (
                 <button onClick={() => handleUpdate({ status: 'done' })} disabled={saving}
-                  className='ms-auto flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg'
-                  style={{ background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0' }}>
+                  type="button" className='btn-primary ms-auto'>
                   <CheckCircle2 size={12} /> {tx('Mark Complete')}</button>
               )}
             </div>
@@ -206,9 +203,9 @@ export function TaskDetailPage() {
                 <p style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#8a7070', marginBottom: 12 }}>{tx('Linked To')}</p>
                 <div className="flex flex-col gap-3">
                   {linkedIncident && (
-                    <button onClick={() => navigate(`/app/incidents/${linkedIncident.id}`)}
-                      className='flex items-center gap-3 p-3 rounded-lg text-start hover:bg-[#fafafa] transition-colors'
-                      style={{ border: '1px solid #e5e0e0' }}>
+                    <button type="button" onClick={() => navigate(`/app/incidents/${linkedIncident.id}`)}
+                      className='btn-bare row-hover flex items-center gap-3 p-3 rounded-lg'
+                      style={{ border: '1px solid var(--border)' }}>
                       <div style={{ width: 32, height: 32, borderRadius: 8, background: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <AlertTriangle size={14} style={{ color: '#b91c1c' }} />
                       </div>
@@ -220,9 +217,9 @@ export function TaskDetailPage() {
                     </button>
                   )}
                   {linkedRisk && (
-                    <button onClick={() => navigate(`/app/risks/${linkedRisk.id}`)}
-                      className='flex items-center gap-3 p-3 rounded-lg text-start hover:bg-[#fafafa] transition-colors'
-                      style={{ border: '1px solid #e5e0e0' }}>
+                    <button type="button" onClick={() => navigate(`/app/risks/${linkedRisk.id}`)}
+                      className='btn-bare row-hover flex items-center gap-3 p-3 rounded-lg'
+                      style={{ border: '1px solid var(--border)' }}>
                       <div style={{ width: 32, height: 32, borderRadius: 8, background: '#fdf5f5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <AlertCircle size={14} style={{ color: '#5D0F0F' }} />
                       </div>

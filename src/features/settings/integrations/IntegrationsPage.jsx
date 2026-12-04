@@ -26,15 +26,10 @@ export function IntegrationsPage() {
           {activeCount} {tx('connector')}{activeCount > 1 ? 's' : ''} {tx('active — RISYS is monitoring your connected platforms')}</div>
       )}
 
-      <div className="flex gap-1 p-1 rounded-lg w-fit mb-5" style={{ background: '#f5f3f3' }}>
+      <div className="seg w-fit mb-5">
         {CONNECTOR_CATEGORIES.map(cat => (
           <button key={cat} onClick={() => setActiveCategory(cat)}
-            className={clsx('px-3 py-1.5 rounded-md text-xs transition-colors', activeCategory === cat ? 'font-medium shadow-sm' : '')}
-            style={{
-              background: activeCategory === cat ? '#fff' : 'transparent',
-              color: activeCategory === cat ? '#1a1314' : '#8a7070',
-              border: activeCategory === cat ? '1px solid #e5e0e0' : '1px solid transparent',
-            }}>
+            type="button" className={activeCategory === cat ? 'is-on' : ''}>
             {tx(cat)}
           </button>
         ))}

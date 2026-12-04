@@ -78,7 +78,7 @@ export function ForgotPasswordPage() {
           </p>
           <Notice>{tx('Nothing arrived? Check your spam or junk folder, and make sure you used the address your workspace invited.')}</Notice>
           {error && <Notice tone="error">{error}</Notice>}
-          <Button variant="secondary" onClick={send} disabled={wait > 0} loading={loading} className="w-full">
+          <Button size="lg" variant="secondary" onClick={send} disabled={wait > 0} loading={loading} className="w-full">
             {wait > 0 ? tx('Send again in {{n}}s', { n: wait }) : tx('Send the link again')}
           </Button>
         </div>
@@ -95,7 +95,7 @@ export function ForgotPasswordPage() {
         <Input label={tx('Work Email')} type="email" placeholder={tx('you@company.com')} value={email}
           onChange={e => setEmail(e.target.value)} autoComplete="username" autoFocus required />
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" loading={loading} className="w-full mt-1">{tx('Send reset link')}</Button>
+        <Button size="lg" type="submit" loading={loading} className="w-full mt-1">{tx('Send reset link')}</Button>
       </form>
     </AuthCard>
   )

@@ -162,12 +162,12 @@ export function DateField({
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
             <button type="button" onClick={() => shiftMonth(-1)} aria-label={tx('Previous month')}
-              style={navBtn}><ChevronLeft size={14} className='rtl-flip' /></button>
+              className="btn-ghost btn-icon btn-sm"><ChevronLeft size={14} className='rtl-flip' /></button>
             <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--text)' }}>
               {tx(MONTHS[cursor.getMonth()])} {cursor.getFullYear()}
             </span>
             <button type="button" onClick={() => shiftMonth(1)} aria-label={tx('Next month')}
-              style={navBtn}><ChevronRight size={14} className='rtl-flip' /></button>
+              className="btn-ghost btn-icon btn-sm"><ChevronRight size={14} className='rtl-flip' /></button>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2 }}>
@@ -213,9 +213,9 @@ export function DateField({
             display: 'flex', justifyContent: 'space-between', gap: 8,
             marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border-3)',
           }}>
-            <button type="button" onClick={() => pick(new Date())} style={linkBtn}>{tx('Today')}</button>
+            <button type="button" onClick={() => pick(new Date())} className="btn-link" style={{ fontSize: 'var(--t-meta)' }}>{tx('Today')}</button>
             <button type="button" onClick={() => { emit(''); setOpen(false); btnRef.current?.focus() }}
-              style={{ ...linkBtn, color: 'var(--text-3)' }}>{tx('Clear')}</button>
+              className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)' }}>{tx('Clear')}</button>
           </div>
         </div>,
         document.body
@@ -224,13 +224,4 @@ export function DateField({
   )
 }
 
-const navBtn = {
-  display: 'flex', alignItems: 'center', justifyContent: 'center',
-  width: 24, height: 24, borderRadius: 'var(--r)', cursor: 'pointer',
-  border: 'none', background: 'transparent', color: 'var(--text-2)',
-}
 
-const linkBtn = {
-  fontSize: 'var(--t-meta)', color: 'var(--crimson)', background: 'none',
-  border: 'none', cursor: 'pointer', padding: 0,
-}

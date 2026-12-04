@@ -83,12 +83,7 @@ export function Scale({ label, value, onChange, scale, disabled }) {
           return (
             <button key={p.value} type="button" disabled={disabled} onClick={() => onChange(p.value)}
               title={`${p.label} — ${p.definition}`} aria-pressed={on}
-              style={{
-                flex: 1, padding: '7px 0', borderRadius: 7, cursor: disabled ? 'default' : 'pointer',
-                fontSize: 12.5, fontWeight: on ? 600 : 400,
-                background: on ? 'var(--crimson)' : 'var(--bg-2)', color: on ? '#fff' : 'var(--text-2)',
-                border: `1px solid ${on ? 'var(--crimson)' : 'var(--border)'}`,
-              }}>{p.value}</button>
+              className={on ? 'choice-btn is-on' : 'choice-btn'}>{p.value}</button>
           )
         })}
       </div>
@@ -139,10 +134,7 @@ export function Evidence({ items }) {
         )
       })}
       {items.length > 6 && (
-        <button type="button" onClick={() => setAll(a => !a)} style={{
-          alignSelf: 'flex-start', marginTop: 6, fontSize: 12, fontWeight: 600, color: 'var(--crimson)',
-          background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-        }}>{all ? tx('Show fewer') : tx('Show all {{n}}', { n: items.length })}</button>
+        <button type="button" onClick={() => setAll(a => !a)} className="btn-link" style={{ alignSelf: 'flex-start', marginTop: 6 }}>{all ? tx('Show fewer') : tx('Show all {{n}}', { n: items.length })}</button>
       )}
     </div>
   )

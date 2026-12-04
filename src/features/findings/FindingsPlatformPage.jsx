@@ -56,9 +56,9 @@ function StatCard({ label, value, icon: Icon, tone, active, onClick }) {
   }[tone]
   return (
     <button type="button" onClick={onClick}
-      className='rounded-xl p-4 flex flex-col gap-2 transition-all text-start'
+      className='btn-bare rounded-xl p-4 flex flex-col gap-2'
       style={{
-        background: map.bg, border: `1px solid ${active ? map.color : map.bd}`, cursor: 'pointer',
+        background: map.bg, border: `1px solid ${active ? map.color : map.bd}`,
         boxShadow: active ? `0 0 0 1px ${map.color}` : 'none',
       }}>
       <div className="flex items-center justify-between w-full">
@@ -170,17 +170,14 @@ function UserFindingsPlatformPage({ connectorId }) {
         actions={
           <div className="flex items-center gap-2">
             <button onClick={load}
-              className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+              className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             <button onClick={() => navigate(`/app/settings/${connectorId}`)}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <Settings size={13} /> {tx('Scan settings')}</button>
             <button onClick={() => navigate('/app/findings')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <ArrowLeft size={13} className='rtl-flip' /> {tx('Back to Findings')}</button>
           </div>
         }
@@ -208,16 +205,10 @@ function UserFindingsPlatformPage({ connectorId }) {
 
         {/* Filter + search */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex gap-1 p-1 rounded-lg flex-shrink-0" style={{ background: '#f5f3f3' }}>
+          <div className="seg flex-shrink-0">
             {SEV_TABS.map(([val, lbl]) => (
               <button key={val} onClick={() => setSevFilter(val)}
-                className="px-3 py-1.5 rounded-md text-xs transition-colors"
-                style={{
-                  background: sevFilter === val ? '#fff' : 'transparent',
-                  color:      sevFilter === val ? '#1a1314' : '#8a7070',
-                  border:     sevFilter === val ? '1px solid #e5e0e0' : '1px solid transparent',
-                  fontWeight: sevFilter === val ? 500 : 400,
-                }}>{lbl}</button>
+                type="button" className={sevFilter === val ? 'is-on' : ''}>{lbl}</button>
             ))}
           </div>
           <div className="flex-1 relative">
@@ -256,9 +247,6 @@ function UserFindingsPlatformPage({ connectorId }) {
 
             <div style={{ background: '#fff' }}>
               {visible.map((row, i) => {
-                const hasCritical = row.findings.some(f => f.severity === 'critical')
-                const hasWarning  = row.findings.some(f => f.severity === 'warning')
-                const leftColor   = hasCritical ? '#ef4444' : hasWarning ? '#f59e0b' : row.findings.length > 0 ? '#3b82f6' : 'transparent'
 
                 return (
                   <div key={row.subjectId}
@@ -267,7 +255,6 @@ function UserFindingsPlatformPage({ connectorId }) {
                     style={{
                       gridTemplateColumns: GRID,
                       borderTop: i > 0 ? '1px solid #f5f3f3' : 'none',
-                      borderInlineStart: `3px solid ${leftColor}`,
                       opacity: row.enabled ? 1 : 0.6,
                     }}>
 

@@ -111,7 +111,7 @@ function CommentSection({ incidentId }) {
                 </span>
                 <span className="text-[11px]" style={{ color: '#8a7070' }}>{timeAgo(c.created_at)}</span>
                 {c.user_id === user?.id && (
-                  <button onClick={() => deleteComment(c.id)} className='ms-auto' style={{ color: '#d4cccc' }}>
+                  <button type="button" onClick={() => deleteComment(c.id)} className='btn-ghost btn-icon btn-sm is-danger ms-auto' aria-label={tx('Delete')}>
                     <Trash2 size={11} />
                   </button>
                 )}
@@ -134,8 +134,7 @@ function CommentSection({ incidentId }) {
             className="flex-1 text-xs px-3 py-2 rounded-lg border outline-none"
             style={{ borderColor: '#e5e0e0', color: '#1a1314' }} />
           <button onClick={handleSend} disabled={!text.trim() || sending}
-            className="px-3 py-2 rounded-lg transition-colors"
-            style={{ background: text.trim() ? '#5D0F0F' : '#f5f3f3', color: text.trim() ? '#fff' : '#8a7070', border: 'none' }}>
+            type="button" className="btn-primary">
             <Send size={13} />
           </button>
         </div>
@@ -216,8 +215,7 @@ export function IncidentDetailPage() {
         actions={
           <div className="flex items-center gap-2">
             <button onClick={load}
-              className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+              className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             <InlineConfirm triggerClassName="btn-secondary" triggerStyle={{ color: 'var(--critical)', borderColor: 'var(--critical-bd)' }}
@@ -231,8 +229,7 @@ export function IncidentDetailPage() {
               <Trash2 size={13} /> {tx('Delete')}
             </InlineConfirm>
             <button onClick={() => navigate('/app/incidents')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <ArrowLeft size={13} className='rtl-flip' /> {tx('Back')}</button>
           </div>
         }
@@ -246,7 +243,7 @@ export function IncidentDetailPage() {
 
             {/* Personal-data breach (PDPL-IR Art. 24): the record with the 72-hour SDAIA clock. */}
             {breach ? (
-              <button onClick={() => navigate(`/app/privacy/breaches/${breach.id}`)} className="rounded-xl p-3 flex items-center gap-2 text-sm text-start"
+              <button onClick={() => navigate(`/app/privacy/breaches/${breach.id}`)} type="button" className="btn-bare rounded-xl p-3 flex items-center gap-2 text-sm"
                 style={{ background: 'var(--critical-bg)', border: '1px solid var(--critical-bd)', color: 'var(--critical)' }}>
                 <Siren size={14} />
                 <span><strong>{tx('Personal-data breach')} {breach.ref}</strong>{' · '}
@@ -292,8 +289,7 @@ export function IncidentDetailPage() {
                   <CheckCircle size={11} /> {tx('Escalated to Risk')}</span>
               ) : (
                 <button onClick={() => navigate(`/app/incidents/${incident.id}/escalate`)}
-                  className='ms-auto flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg'
-                  style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
+                  className="btn-primary ms-auto">
                   <ShieldAlert size={12} /> {tx('Escalate to Risk')}</button>
               )}
 

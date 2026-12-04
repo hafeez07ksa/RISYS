@@ -519,7 +519,6 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
             >
               <div style={{
                 background: 'var(--bg-2)', border: '1px solid var(--border)',
-                borderInlineStart: '3px solid var(--crimson)',
                 borderRadius: 'var(--r-md)', padding: '20px 22px',
               }}>
                 <p style={{ fontSize: 15, lineHeight: 1.78, color: 'var(--text)', margin: 0 }}>
@@ -537,13 +536,9 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                           <button
                             key={sid}
                             onClick={() => onOpenControl(sid)}
-                            className="row-hover"
-                            style={{
-                              display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'start',
-                              background: 'none', border: 'none', width: '100%',
-                              padding: '9px 10px', margin: '0 -10px', cursor: 'pointer',
-                              borderRadius: 'var(--r)',
-                            }}
+                            type="button"
+                            className="btn-bare row-hover"
+                            style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', padding: '9px 10px', margin: '0 -10px', borderRadius: 'var(--r)' }}
                           >
                             <span className="mono" style={{
                               fontSize: 'var(--t-sm)', color: 'var(--crimson)', flexShrink: 0,
@@ -743,12 +738,9 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                   <ShieldCheck size={14} style={{ color: 'var(--taupe)', flexShrink: 0, marginTop: 2 }} />
                   <p style={{ fontSize: 'var(--t-body)', color: 'var(--text-2)', lineHeight: 1.7, margin: 0 }}>{tx('Evidence for this subcontrol is recorded once, against its main control')}{' '}
                     <button
+                      type="button"
                       onClick={() => onOpenControl(evidenceParent)}
-                      className="mono"
-                      style={{
-                        background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                        color: 'var(--crimson)', fontSize: 'var(--t-sm)', fontWeight: 500,
-                      }}>
+                      className="btn-link mono">
                       {evidenceParent}
                     </button>.
                   </p>
@@ -831,12 +823,9 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                       <span key={sid}>
                         {i > 0 && (i === childrenWithGuidance.length - 1 ? tx(' and ') : ', ')}
                         <button
+                          type="button"
                           onClick={() => onOpenControl(sid)}
-                          className="mono"
-                          style={{
-                            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                            color: 'var(--crimson)', fontSize: 'var(--t-sm)', fontWeight: 500,
-                          }}>
+                          className="btn-link mono">
                           {printedSubId(sid)}
                         </button>
                       </span>

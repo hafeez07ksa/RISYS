@@ -86,7 +86,7 @@ export function RecommendedActions({ risk, canCreateTasks }) {
   return (
     <section className="card" style={{ padding: '16px 18px' }}>
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
-        style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 12, width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'start' }}>
+        className="btn-bare" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 12, width: '100%' }}>
         <ChevronDown size={15} style={{ color: 'var(--text-3)', flexShrink: 0, marginTop: 2, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }} />
         <Sparkles size={15} style={{ color: 'var(--crimson)', flexShrink: 0, marginTop: 2 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -162,10 +162,7 @@ export function RecommendedActions({ risk, canCreateTasks }) {
 
       {open && actions.done.length > 0 && (
         <div style={{ marginTop: 12, borderTop: '1px solid var(--border-3)', paddingTop: 10 }}>
-          <button type="button" onClick={() => setShowDone(v => !v)} style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600,
-            color: '#2F6B3C', background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-          }}>
+          <button type="button" onClick={() => setShowDone(v => !v)} className="btn-link is-muted">
             <ChevronDown size={13} style={{ transform: showDone ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }} />
             {tx('{{n}} fixed since approval', { n: actions.done.length })}
           </button>

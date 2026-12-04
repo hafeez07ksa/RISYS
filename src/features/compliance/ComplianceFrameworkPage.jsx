@@ -73,7 +73,7 @@ function CccScopeBanner({ profile, counts }) {
   return (
     <div className="card mb-4" style={{
       display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap',
-      padding: '12px 16px', borderInlineStart: '3px solid #6d28d9',
+      padding: '12px 16px',
     }}>
       <div style={{ flex: 1, minWidth: 240 }}>
         <p className="eyebrow" style={{ marginBottom: 2 }}>{tx('Your CCC scope')}</p>
@@ -97,7 +97,7 @@ function PdplScopeBanner({ profile, counts }) {
   return (
     <div className="card mb-4" style={{
       display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap',
-      padding: '12px 16px', borderInlineStart: '3px solid #166534',
+      padding: '12px 16px',
     }}>
       <div style={{ flex: 1, minWidth: 240 }}>
         <p className="eyebrow" style={{ marginBottom: 2 }}>{tx('Your PDPL scope')}</p>
@@ -163,28 +163,15 @@ function EvidenceTypeFilter({ value, onChange, counts }) {
     <div style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span className="eyebrow">{tx('Evidence type')}</span>
-        <div role="radiogroup" aria-label={tx('Filter by evidence type')} style={{
-          display: 'inline-flex', flexWrap: 'wrap', gap: 2, padding: 3,
-          background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)',
-        }}>
+        <div role="radiogroup" aria-label={tx('Filter by evidence type')} className="seg" style={{ flexWrap: 'wrap' }}>
           {options.map(o => {
             const selected = value === o.value
             const tone = o.meta?.tone || 'var(--crimson)'
             return (
               <button key={o.value || 'all'} type="button" role="radio" aria-checked={selected}
                 onClick={() => onChange(o.value)}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '6px 11px', borderRadius: 'var(--r)', cursor: 'pointer',
-                  fontSize: 12, fontWeight: selected ? 600 : 500,
-                  color: selected ? tone : 'var(--text-2)',
-                  background: selected ? 'var(--bg-2)' : 'transparent',
-                  border: `1px solid ${selected ? (o.meta?.border || 'var(--border-2)') : 'transparent'}`,
-                  boxShadow: selected ? 'var(--e-1)' : 'none',
-                  transition: 'background var(--dur-2) var(--ease), color var(--dur-2) var(--ease)',
-                }}
-                onMouseEnter={e => { if (!selected) e.currentTarget.style.background = 'var(--hover)' }}
-                onMouseLeave={e => { if (!selected) e.currentTarget.style.background = 'transparent' }}
+                className={selected ? 'is-on' : ''}
+                style={selected ? { color: tone } : undefined}
               >
                 <o.Icon size={12} style={{ color: o.meta ? o.meta.tone : 'var(--text-3)' }} />
                 {o.label}
@@ -243,12 +230,11 @@ function StatusPicker({ currentStatus, onSet, disabled, hideCompliant }) {
   return (
     <div style={{ position: 'relative' }}>
       <button
+        type="button"
         onClick={e => { e.stopPropagation(); setOpen(o => !o) }}
         disabled={saving}
-        style={{
-          display: 'inline-flex', alignItems: 'center', gap: 4,
-          background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-        }}
+        className="btn-bare"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
       >
         {saving
           ? <Loader2 size={14} style={{ color: 'var(--text-3)', animation: 'spin 1s linear infinite' }} />
@@ -267,14 +253,9 @@ function StatusPicker({ currentStatus, onSet, disabled, hideCompliant }) {
           }}>
             {options.map(opt => (
               <button key={opt.value} onClick={() => handle(opt.value)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-                  padding: '9px 12px', background: currentStatus === opt.value ? 'var(--surface)' : 'none',
-                  border: 'none', cursor: 'pointer', textAlign: 'start', fontSize: 12,
-                  color: opt.color, fontWeight: currentStatus === opt.value ? 600 : 400,
-                }}
-                onMouseEnter={e => { if (currentStatus !== opt.value) e.currentTarget.style.background = 'var(--surface)' }}
-                onMouseLeave={e => { if (currentStatus !== opt.value) e.currentTarget.style.background = 'none' }}
+                type="button"
+                className="menu-row"
+                style={{ borderRadius: 0, padding: '9px 12px', color: opt.color, fontWeight: currentStatus === opt.value ? 600 : 400, ...(currentStatus === opt.value ? { background: 'var(--surface)' } : null) }}
               >
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: opt.dot, flexShrink: 0 }} />
                 {opt.label}
@@ -367,8 +348,6 @@ function RequirementRow({ req, fw, status, effectiveStatus, mappedControls, auto
     <div style={{
       borderBottom: '1px solid var(--border)',
       background: isSubCtrl ? 'var(--surface)' : '#fff',
-      // Rail marks the subcontrol as belonging to the control above it
-      boxShadow: isSubCtrl ? 'inset 3px 0 0 var(--border-2)' : 'none',
     }}>
       <div
         onClick={() => onOpenControl(reqId)}
@@ -502,14 +481,10 @@ function DomainGroup({ domainId, domainName, requirements, fw, statuses, mapping
     <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'visible', marginBottom: 10 }}>
       {/* Domain header */}
       <button
+        type="button"
         onClick={() => setOpen(o => !o)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 12, width: '100%',
-          padding: '12px 16px', background: 'var(--surface)', border: 'none', cursor: 'pointer',
-          textAlign: 'start',
-        }}
-        onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'var(--surface)'}
+        className="btn-bare"
+        style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 16px', background: 'var(--surface)' }}
       >
         {open ? <ChevronUp size={14} style={{ color: 'var(--text-3)', flexShrink: 0 }} />
                : <ChevronDown size={14} style={{ color: 'var(--text-3)', flexShrink: 0 }} />}
@@ -789,16 +764,11 @@ export function ComplianceFrameworkPage({ frameworkId, onBack, onOpenControl, ev
                 { label: tx('Not Started'),  value: score.notStarted,    color: 'var(--text-3)',                    filter: 'not_started' },
               ].map((s, i) => (
                 <button key={s.label}
+                  type="button"
                   onClick={() => setStatusFilter(f => f === s.filter ? '' : s.filter)}
-                  style={{
-                    padding: '20px 12px', background: statusFilter === s.filter ? '#F6EBE8' : 'transparent',
-                    border: 'none', borderInlineEnd: i < 4 ? '1px solid var(--border)' : 'none',
-                    cursor: 'pointer', textAlign: 'center', position: 'relative',
-                  }}
-                  onMouseEnter={e => { if (statusFilter !== s.filter) e.currentTarget.style.background = '#FAF3F1' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = statusFilter === s.filter ? '#F6EBE8' : 'transparent' }}
+                  className={statusFilter === s.filter ? 'stat-btn is-on' : 'stat-btn'}
+                  style={{ padding: '20px 12px', borderInlineEnd: i < 4 ? '1px solid var(--border)' : 'none', textAlign: 'center', position: 'relative' }}
                 >
-                  {statusFilter === s.filter && <span style={{ position: 'absolute', top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: 3, background: '#5D0F0F' }} />}
                   <p className="eyebrow mb-1">{s.label}</p>
                   <p className="tnum" style={{ fontSize: 28, fontWeight: 300, color: s.color }}>{loading ? '—' : s.value}</p>
                 </button>

@@ -47,7 +47,7 @@ export function LoginPage() {
           </Link>
         </div>
         {error && <p className="text-xs text-red-600 -mt-1">{error}</p>}
-        <Button type="submit" loading={loading} className="w-full mt-1">{tx('Sign in')}</Button>
+        <Button size="lg" type="submit" loading={loading} className="w-full mt-1">{tx('Sign in')}</Button>
       </form>
     </AuthCard>
   )

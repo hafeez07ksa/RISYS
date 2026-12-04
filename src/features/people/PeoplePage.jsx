@@ -1,9 +1,8 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   UserPlus, Search, Copy, Check, RotateCw, Ban, Trash2, Mail,
-  ShieldCheck, Users, Clock, AlertTriangle, X, ChevronDown,
+  ShieldCheck, Users, Clock, AlertTriangle, X,
   Building2, Shield, ShieldAlert, UserCheck, RefreshCw, Send,
   ChevronUp, Info,
 } from 'lucide-react'
@@ -12,6 +11,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { usePeople, ROLES, roleLabel, invitationState, inviteLink } from '@/hooks/usePeople'
+import { Combobox } from '@/components/ui/Combobox'
 import { isAdminRole } from '@/lib/roles'
 import { logAudit, AUDIT } from '@/lib/audit'
 import { tx, appLocale } from '@/lib/i18n'
@@ -57,137 +57,16 @@ export function CopyButton({ text, label = 'Copy link' }) {
     setCopied(true); setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <button onClick={copy} style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 500,
-      padding: '5px 10px', borderRadius: 7, cursor: 'pointer',
-      background: copied ? '#ECF4EE' : '#f8f7f7',
-      color: copied ? '#2F6B3C' : '#5D0F0F',
-      border: `1px solid ${copied ? '#C8DECD' : '#e5e0e0'}`,
-    }}>
+    <button type="button" onClick={copy} className="btn-secondary btn-sm" style={copied ? { color: 'var(--low)' } : undefined}>
       {copied ? <Check size={11} /> : <Copy size={11} />} {copied ? tx('Copied') : label}
     </button>
   )
 }
 
-// ── Custom role dropdown (replaces native <select>) ───────────────────────────
-// The menu is portalled to <body> with fixed positioning. Rendered inside the
-// row it was clipped by the table's rounded, overflow-hidden wrapper — on the
-// last rows it was invisible. It opens upward when there is no room below,
-// stays inside the viewport, and closes on outside click, Escape and scroll.
-const MENU_W = 360
+// Role picker: the shared Combobox, with each role's description under it.
+const ROLE_OPTIONS = ROLES.map(r => ({ value: r.value, label: r.label, description: r.desc }))
 function RoleDropdown({ value, onChange, disabled }) {
-  const [open, setOpen] = useState(false)
-  const [pos, setPos] = useState(null)
-  const btnRef = useRef(null)
-  const menuRef = useRef(null)
-  const pill = ROLE_PILL[value] || ROLE_PILL.viewer
-  // roleLabel, not a lookup in the assignable list: `owner` is a real role
-  // that is never offered in the dropdown, and it still has to render.
-  const currentLabel = roleLabel(value)
-
-  const place = useCallback(() => {
-    const r = btnRef.current?.getBoundingClientRect()
-    if (!r) return
-    const M = 8
-    const want = Math.min(ROLES.length * 58 + 8, 420)
-    const below = window.innerHeight - r.bottom - M
-    const above = r.top - M
-    const up = below < want && above > below
-    const maxH = Math.max(160, Math.min(want, up ? above - 4 : below - 4))
-    const rtl = document.documentElement.dir === 'rtl'
-    const anchor = rtl ? r.right - MENU_W : r.left
-    setPos({
-      top: up ? Math.max(M, r.top - 4 - maxH) : r.bottom + 4,
-      left: Math.max(M, Math.min(anchor, window.innerWidth - MENU_W - M)),
-      maxH,
-    })
-  }, [])
-
-  useEffect(() => {
-    if (!open) return
-    place()
-    const onDown = (e) => {
-      if (btnRef.current?.contains(e.target) || menuRef.current?.contains(e.target)) return
-      setOpen(false)
-    }
-    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); btnRef.current?.focus() } }
-    // Scrolling the page would leave the menu floating away from its row.
-    const onScroll = (e) => { if (!menuRef.current?.contains(e.target)) setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', place)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-      window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', place)
-    }
-  }, [open, place])
-
-  return (
-    <div style={{ position: 'relative' }}>
-      <button
-        ref={btnRef}
-        onClick={() => !disabled && setOpen(o => !o)}
-        disabled={disabled}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        style={{
-          display: 'inline-flex', alignItems: 'center', gap: 6,
-          fontSize: 11, fontWeight: 500, padding: '4px 10px 4px 9px',
-          borderRadius: 20, cursor: disabled ? 'default' : 'pointer',
-          background: pill.bg, color: pill.color,
-          border: `1px solid ${open ? '#5D0F0F' : pill.border}`, outline: 'none',
-          whiteSpace: 'nowrap',
-        }}>
-        {currentLabel}
-        {!disabled && <ChevronDown size={10} style={{ opacity: 0.6, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }} />}
-      </button>
-
-      {open && pos && createPortal(
-        <div
-          ref={menuRef}
-          role="listbox"
-          aria-label={tx('Role')}
-          className="anim-pop"
-          style={{
-            position: 'fixed', top: pos.top, left: pos.left, width: MENU_W, maxHeight: pos.maxH,
-            overflowY: 'auto', zIndex: 'var(--z-popover)',
-            background: '#fff', border: '1px solid #e5e0e0', borderRadius: 10,
-            boxShadow: '0 10px 30px rgba(41,32,33,0.16)',
-          }}>
-          {ROLES.map((r, i) => {
-            const p = ROLE_PILL[r.value] || ROLE_PILL.viewer
-            const on = value === r.value
-            return (
-              <button key={r.value}
-                role="option"
-                aria-selected={on}
-                onClick={() => { if (!on) onChange(r.value); setOpen(false) }}
-                style={{
-                  width: '100%', display: 'flex', alignItems: 'flex-start', gap: 10,
-                  padding: '10px 12px', cursor: 'pointer', border: 'none', textAlign: 'start',
-                  background: on ? '#f8f4f3' : '#fff',
-                  borderTop: i ? '1px solid #f5f3f3' : 'none',
-                }}
-                onMouseEnter={(e) => { if (!on) e.currentTarget.style.background = '#fbf8f8' }}
-                onMouseLeave={(e) => { if (!on) e.currentTarget.style.background = '#fff' }}>
-                <span style={{
-                  marginTop: 2, flexShrink: 0, display: 'inline-block', width: 122, textAlign: 'center', boxSizing: 'border-box', whiteSpace: 'nowrap',
-                  padding: '2px 8px', borderRadius: 20, fontSize: 10.5, fontWeight: 600,
-                  background: p.bg, color: p.color, border: `1px solid ${p.border}`,
-                }}>{r.label}</span>
-                <span style={{ flex: 1, fontSize: 11.5, color: '#8a7070', lineHeight: 1.45 }}>{r.desc}</span>
-                {on && <Check size={13} style={{ color: '#5D0F0F', flexShrink: 0, marginTop: 3 }} />}
-              </button>
-            )
-          })}
-        </div>,
-        document.body
-      )}
-    </div>
-  )
+  return <Combobox value={value} onChange={onChange} disabled={disabled} size="sm" style={{ width: 170 }} options={ROLE_OPTIONS} />
 }
 
 // ── Remove-member confirmation ────────────────────────────────────────────────
@@ -457,14 +336,12 @@ export function PeoplePage() {
           <div className="flex items-center gap-2">
             {tab === 'members' && isAdmin && (
               <button onClick={() => navigate('/app/people/invite')}
-                className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md"
-                style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
+                className="btn-primary">
                 <UserPlus size={13} /> {tx('Invite by Email')}</button>
             )}
             {tab === 'directory' && entraConnected && (
               <button onClick={fetchDirectory}
-                className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-                style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+                className="btn-secondary w-8 h-8">
                 <RefreshCw size={13} />
               </button>
             )}
@@ -506,12 +383,7 @@ export function PeoplePage() {
             { id: 'directory', label: tx('Entra ID Directory'), icon: Building2 },
           ].map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setTab(id)}
-              className="flex items-center gap-1.5 px-4 py-2.5 text-xs -mb-px border-b-2 transition-colors"
-              style={{
-                color: tab === id ? '#1a1314' : '#8a7070',
-                borderBottomColor: tab === id ? '#5D0F0F' : 'transparent',
-                fontWeight: tab === id ? 500 : 400,
-              }}>
+              type="button" className={tab === id ? 'tab-btn is-active' : 'tab-btn'}>
               <Icon size={13} />{label}
               {id === 'directory' && entraConnected && (
                 <span className='ms-1 text-[10px] px-1.5 py-0 rounded-full'
@@ -526,7 +398,7 @@ export function PeoplePage() {
             style={{ background: '#FBEAEA', border: '1px solid #F0CECE' }}>
             <AlertTriangle size={13} style={{ color: '#8C1616', flexShrink: 0 }} />
             <p className="text-xs flex-1" style={{ color: '#8C1616' }}>{error}</p>
-            <button onClick={() => setError('')} style={{ color: '#8C1616', background: 'none', border: 'none', cursor: 'pointer' }}><X size={12} /></button>
+            <button type="button" onClick={() => setError('')} className="btn-link" aria-label={tx('Dismiss')}><X size={12} /></button>
           </div>
         )}
 
@@ -667,17 +539,17 @@ export function PeoplePage() {
                               {state === 'pending' && <CopyButton text={inviteLink(inv)} />}
                               {(state === 'expired' || state === 'revoked') && (
                                 <button onClick={() => handleRegenerate(inv)} disabled={busyId === inv.id}
-                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 500, padding: '5px 10px', borderRadius: 7, cursor: 'pointer', background: '#f8f7f7', color: '#5D0F0F', border: '1px solid #e5e0e0' }}>
+                                  type="button" className="btn-secondary btn-sm">
                                   <RotateCw size={11} /> {tx('New link')}</button>
                               )}
                               {state === 'pending' && (
                                 <button onClick={() => handleRevoke(inv)} disabled={busyId === inv.id} title={tx('Revoke')}
-                                  style={{ padding: 5, borderRadius: 6, background: 'none', border: 'none', cursor: 'pointer', color: '#8a7070' }}>
+                                  type="button" className="btn-ghost btn-icon btn-sm">
                                   <Ban size={13} />
                                 </button>
                               )}
                               <button onClick={() => handleDeleteInvite(inv)} disabled={busyId === inv.id} title={tx('Delete')}
-                                style={{ padding: 5, borderRadius: 6, background: 'none', border: 'none', cursor: 'pointer', color: '#8C1616' }}>
+                                type="button" className="btn-ghost btn-icon btn-sm is-danger">
                                 <Trash2 size={13} />
                               </button>
                             </div>
@@ -728,7 +600,7 @@ export function PeoplePage() {
                         )}
                       </div>
                       <button onClick={() => { setInviteResults(null); setNoEmailWarning([]) }}
-                        style={{ color: '#166534', background: 'none', border: 'none', cursor: 'pointer' }}>
+                        type="button" className="btn-link is-muted" aria-label={tx('Dismiss')}>
                         <X size={14} />
                       </button>
                     </div>
@@ -757,13 +629,12 @@ export function PeoplePage() {
                       <RoleDropdown value={inviteRole} onChange={setInviteRole} />
                     </div>
                     <button onClick={handleInviteSelected} disabled={inviting}
-                      className='flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg ms-auto'
-                      style={{ background: '#5D0F0F', color: '#fff', border: 'none', opacity: inviting ? 0.6 : 1 }}>
+                      className="btn-primary ms-auto">
                       {inviting ? <Spinner size="sm" /> : <Send size={12} />}
                       {inviting ? tx('Sending...') : `Send ${selected.size} Invitation${selected.size !== 1 ? 's' : ''}`}
                     </button>
                     <button onClick={() => setSelected(new Set())}
-                      style={{ color: '#8a7070', background: 'none', border: 'none', cursor: 'pointer' }}>
+                      type="button" className="btn-link is-muted">
                       <X size={14} />
                     </button>
                   </div>
@@ -771,7 +642,7 @@ export function PeoplePage() {
 
                 {/* Filter + search */}
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="flex gap-1 p-1 rounded-lg" style={{ background: '#f5f3f3' }}>
+                  <div className="seg">
                     {[
                       ['all',       'All'],
                       ['not_added', 'Not in RISYS'],
@@ -779,13 +650,7 @@ export function PeoplePage() {
                       ['privileged','Privileged'],
                     ].map(([val, lbl]) => (
                       <button key={val} onClick={() => setDirFilter(val)}
-                        className="px-3 py-1.5 rounded-md text-xs transition-colors"
-                        style={{
-                          background: dirFilter === val ? '#fff' : 'transparent',
-                          color:      dirFilter === val ? '#1a1314' : '#8a7070',
-                          border:     dirFilter === val ? '1px solid #e5e0e0' : '1px solid transparent',
-                          fontWeight: dirFilter === val ? 500 : 400,
-                        }}>
+                        type="button" className={dirFilter === val ? 'is-on' : ''}>
                         {lbl}
                       </button>
                     ))}

@@ -20,13 +20,6 @@
   font-size: var(--t-sm); color: var(--text-2);
 }
 
-.menu-row {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 7px 9px; border: none; border-radius: var(--r); background: transparent;
-  font-size: var(--t-sm); color: var(--text-2); cursor: pointer;
-}
-.menu-row:hover { background: var(--surface); color: var(--text); }
-
 .search-field {
   display: flex; align-items: center; gap: 8px; width: 200px; height: 30px;
   padding: 0 9px; border-radius: var(--r-md); border: 1px solid var(--border);

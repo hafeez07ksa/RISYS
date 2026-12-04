@@ -23,16 +23,9 @@ import { tx, appLocale } from '@/lib/i18n'
 function Segment({ label, value, color, barColor, sub, onClick, active, last }) {
   return (
     <button onClick={onClick} disabled={!onClick}
-      className='relative text-start px-4 pt-3.5 pb-4 transition-colors'
-      style={{
-        background: active ? '#F6EBE8' : 'transparent',
-        border: 'none',
-        borderInlineEnd: last ? 'none' : '1px solid var(--border)',
-        cursor: onClick ? 'pointer' : 'default',
-      }}
-      onMouseEnter={e => { if (onClick && !active) e.currentTarget.style.background = '#FAF3F1' }}
-      onMouseLeave={e => { e.currentTarget.style.background = active ? '#F6EBE8' : 'transparent' }}>
-      {active && <span style={{ position: 'absolute', top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: 3, background: '#5D0F0F' }} />}
+      type="button"
+      className={`stat-btn relative text-start px-4 pt-3.5 pb-4${active ? ' is-on' : ''}`}
+      style={{ borderInlineEnd: last ? 'none' : '1px solid var(--border)' }}>
       <p className="eyebrow mb-1.5">{label}</p>
       <p className="text-3xl font-light" style={{ color: color || 'var(--text)' }}>{value}</p>
       <div className="flex items-center gap-1.5 mt-1.5">

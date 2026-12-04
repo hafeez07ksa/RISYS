@@ -22,16 +22,7 @@ export function Tabs({ tabs, value, onChange, className }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(t.value)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              padding: '8px 12px', background: 'none', border: 'none', cursor: 'pointer',
-              fontSize: 'var(--t-body)',
-              fontWeight: active ? 600 : 400,
-              color: active ? 'var(--text)' : 'var(--text-3)',
-              borderBottom: `2px solid ${active ? 'var(--crimson)' : 'transparent'}`,
-              marginBottom: -1,
-              transition: 'color var(--dur-2) var(--ease)',
-            }}
+            className={clsx('tab-btn', active && 'is-active')}
           >
             {tx(t.label)}
             {t.count != null && (

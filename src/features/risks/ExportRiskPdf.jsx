@@ -113,11 +113,11 @@ export function ExportRiskPdf({ risk }) {
         title={perms.canGenerateReports
           ? tx('Download the whole risk as a PDF report; a copy is filed in the report archive')
           : tx('Download the whole risk as a PDF report')}
-        style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, padding: '6px 12px', borderStartStartRadius: 7, borderEndStartRadius: 7, background: 'var(--bg-2)', color: 'var(--text-2)', border: '1px solid var(--border-2)', cursor: stage ? 'wait' : 'pointer', fontWeight: 500, whiteSpace: 'nowrap' }}>
+        type="button" className="btn-secondary" style={{ borderStartEndRadius: 0, borderEndEndRadius: 0, cursor: stage ? 'wait' : undefined }}>
         {stage ? <Spinner size="sm" /> : <FileDown size={12} />} {stage || tx('Export PDF')}
       </button>
       <button onClick={() => setMenu((v) => !v)} disabled={!!stage} aria-label={tx('Export options')} aria-haspopup="menu" aria-expanded={menu}
-        style={{ display: 'flex', alignItems: 'center', padding: '6px 6px', borderStartEndRadius: 7, borderEndEndRadius: 7, background: menu ? 'var(--bg)' : 'var(--bg-2)', color: 'var(--text-3)', border: '1px solid var(--border-2)', borderInlineStart: 'none', cursor: stage ? 'wait' : 'pointer' }}>
+        type="button" className="btn-secondary btn-icon" style={{ borderStartStartRadius: 0, borderEndStartRadius: 0, borderInlineStart: 'none', ...(menu ? { background: 'var(--surface)' } : null) }}>
         <ChevronDown size={12} />
       </button>
 
@@ -127,9 +127,7 @@ export function ExportRiskPdf({ risk }) {
                    background: 'var(--bg-2)', border: '1px solid var(--border)', boxShadow: 'var(--e-3)', zIndex: 'var(--z-popover)' }}>
           {options.map((o) => (
             <button key={String(o.evidence)} role="menuitem" onClick={() => run(o.evidence)}
-              style={{ display: 'flex', gap: 8, width: '100%', textAlign: 'start', padding: '8px 8px', borderRadius: 6, background: 'none', border: 'none', cursor: 'pointer' }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg)' }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'none' }}>
+              type="button" className="menu-row" style={{ alignItems: 'flex-start', padding: 8 }}>
               <span style={{ width: 12, flexShrink: 0, paddingTop: 2, color: 'var(--crimson)' }}>{o.evidence ? <Check size={12} /> : null}</span>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 12, color: 'var(--text)', fontWeight: 500 }}>{o.label}</span>
@@ -151,7 +149,7 @@ export function ExportRiskPdf({ risk }) {
             {error || <>{tx('Downloaded and filed in the report archive.')} <Link to="/app/reports">{tx('Open the archive')}</Link></>}
           </span>
           <button onClick={() => { setError(''); setFiled(null) }} aria-label={tx('Close')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-3)', fontSize: 13, lineHeight: 1, alignSelf: 'flex-start' }}>×</button>
+            type="button" className="btn-ghost btn-icon btn-sm" style={{ alignSelf: 'flex-start', lineHeight: 1 }}>×</button>
         </div>,
         document.body,
       )}

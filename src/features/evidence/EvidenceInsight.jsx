@@ -444,7 +444,7 @@ function CheckRow({ link, req, c, decisions, busy, disabled, canRun, canReview, 
     <div style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg)' }}>
       <div className="flex items-center" style={{ gap: 8, padding: '8px 10px', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => c && setOpen(!open)} disabled={!c}
-          style={{ background: 'none', border: 'none', padding: 0, cursor: c ? 'pointer' : 'default', color: 'var(--text-3)', display: 'flex' }}
+          className="btn-link is-muted"
           aria-label={open ? tx('Hide') : tx('Show')}>
           {c ? (open ? <ChevronDown size={14} /> : <ChevronRight size={14} className="rtl-flip" />) : <Circle size={10} />}
         </button>

@@ -54,14 +54,8 @@ export function ScorePicker({ label, scale, value, onChange, accent = 'var(--cri
           return (
             <button key={s.value} type="button" onClick={() => onChange(s.value)}
               title={s.definition}
-              style={{
-                flex: 1, padding: '9px 4px', borderRadius: 'var(--r-md)', cursor: 'pointer',
-                border: `1px solid ${active ? accent : 'var(--border-2)'}`,
-                background: active ? accent : 'var(--bg-2)',
-                color: active ? '#fff' : 'var(--text-2)',
-                fontSize: 'var(--t-sm)', fontWeight: active ? 600 : 400,
-                transition: 'all var(--dur-2) var(--ease)',
-              }}>
+              className={active ? 'choice-btn is-on' : 'choice-btn'}
+              style={active ? { background: accent, borderColor: accent } : undefined}>
               <span className="tnum" style={{ display: 'block', fontSize: 'var(--t-section)' }}>{s.value}</span>
               <span style={{ display: 'block', fontSize: 'var(--t-micro)', marginTop: 2, opacity: active ? 0.9 : 0.7 }}>
                 {s.label}
@@ -222,11 +216,7 @@ export function AssessmentFlow({ risk, onClose, onSaved }) {
           padding: 'var(--s-4) var(--gutter)', borderBottom: '1px solid var(--border)',
           background: 'var(--bg-2)', flexShrink: 0,
         }}>
-          <button data-guard-allow onClick={onClose}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 5, fontSize: 'var(--t-meta)', color: 'var(--text-3)',
-              background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginBottom: 7,
-            }}>
+          <button type="button" data-guard-allow onClick={onClose} className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)', marginBottom: 7 }}>
             <ArrowLeft size={13} className='rtl-flip' /> {tx('Back to risk')}</button>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
             <div style={{ minWidth: 0 }}>

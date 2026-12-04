@@ -34,6 +34,7 @@ import {
 } from '@/lib/risks'
 import { logAudit, AUDIT } from '@/lib/audit'
 import { Spinner } from '@/components/ui/Spinner'
+import { InlineConfirm } from '@/components/ui/InlineConfirm'
 import { SelectField } from '@/components/ui/Combobox'
 import { EvidenceFileLink } from '@/components/ui/EvidenceFileLink'
 import { tx, appLocale } from '@/lib/i18n'
@@ -75,7 +76,6 @@ export function RiskDetailPage() {
   const [searchParams] = useSearchParams()
   // ?tab=treatment etc. — links from notifications and Waiting on you land on the right tab.
   const [tab, setTab] = useState(() => (TABS.some(t => t.id === searchParams.get('tab')) ? searchParams.get('tab') : 'overview'))
-  const [deleteConfirm, setDeleteConfirm] = useState(false)
   const [showAddCollab, setShowAddCollab] = useState(false)
   const { deleteRisk } = useRisks()
   const { collaborators, addCollaborator, removeCollaborator } = useRiskCollaborators(id)
@@ -130,7 +130,7 @@ export function RiskDetailPage() {
   if (!risk) return (
     <div style={{ padding: '80px 28px', textAlign: 'center' }}>
       <p style={{ color: 'var(--text-3)', fontSize: 13 }}>{tx('Risk not found')}</p>
-      <button onClick={() => navigate('/app/risks')} style={{ color: 'var(--crimson)', fontSize: 12, marginTop: 8 }}>{tx('← Back to register')}</button>
+      <button type="button" onClick={() => navigate('/app/risks')} className="btn-link" style={{ marginTop: 8 }}>{tx('← Back to register')}</button>
     </div>
   )
 
@@ -155,8 +155,7 @@ export function RiskDetailPage() {
 
       {/* ── BREADCRUMB ── */}
       <div style={{ padding: '14px 28px 0', display: 'flex', alignItems: 'center', gap: 6 }}>
-        <button onClick={() => navigate('/app/risks')}
-          style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-3)', fontSize: 12, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+        <button type="button" onClick={() => navigate('/app/risks')} className="btn-link is-muted">
           <ArrowLeft size={13} className='rtl-flip' /> {tx('Risk Register')}</button>
         <ChevronRight size={11} style={{ color: 'var(--border-2)' }} className='rtl-flip' />
         <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{risk.risk_id || id.slice(0, 8)}</span>
@@ -164,10 +163,7 @@ export function RiskDetailPage() {
 
       {/* ── HERO BAND ── */}
       <div style={{ margin: '12px 28px 0', borderRadius: 14, background: '#fff', border: '1px solid var(--border)', position: 'relative', overflow: 'hidden' }}>
-        {/* cherry identity rule */}
-        <div style={{ position: 'absolute', top: 0, insetInlineStart: 0, bottom: 0, width: 4, background: 'linear-gradient(180deg, var(--crimson) 0%, var(--rose) 100%)' }} />
-
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, padding: '20px 24px 20px 26px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, padding: '20px 24px' }}>
           {/* Left */}
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* tag row */}
@@ -198,7 +194,7 @@ export function RiskDetailPage() {
               {risk.business_unit ? ` — ${risk.business_unit}` : ''}
             </p>
             {risk.risk_statement && (
-              <p style={{ fontSize: 13, color: 'var(--text-2)', fontStyle: 'italic', lineHeight: 1.5, maxWidth: 680, borderInlineStart: '2px solid var(--blush)', paddingInlineStart: 10 }}>
+              <p style={{ fontSize: 13, color: 'var(--text-2)', fontStyle: 'italic', lineHeight: 1.5, maxWidth: 680 }}>
                 "{risk.risk_statement}"
               </p>
             )}
@@ -239,27 +235,20 @@ export function RiskDetailPage() {
                   title={tx(
                     'Walk the assessment: statement, inherent score, controls, residual score, then the gate'
                   )}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, padding: '6px 14px', borderRadius: 7, background: 'var(--bg-2)', color: 'var(--crimson)', border: '1px solid var(--crimson)', cursor: 'pointer', fontWeight: 500 }}>
+                  className="btn-secondary">
                   <ShieldAlert size={12} /> {tx('Run assessment')}</button>
               )}
               {perms.canEditRisk(riskWithCollabs) && (
                 <button onClick={() => navigate(`/app/risks/${id}/edit`)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, padding: '6px 14px', borderRadius: 7, background: 'var(--crimson)', color: '#fff', border: 'none', cursor: 'pointer' }}>
+                  className="btn-primary">
                   <Edit2 size={12} /> {tx('Edit')}</button>
               )}
-              {perms.canDeleteRisk && (deleteConfirm ? (
-                <>
-                  <button onClick={handleDelete}
-                    style={{ fontSize: 12, padding: '6px 12px', borderRadius: 7, background: '#FBEAEA', color: '#8C1616', border: '1px solid #F0CECE', cursor: 'pointer' }}>{tx('Confirm Delete')}</button>
-                  <button onClick={() => setDeleteConfirm(false)}
-                    style={{ fontSize: 12, padding: '6px 10px', borderRadius: 7, background: '#fff', color: 'var(--text-3)', border: '1px solid var(--border)', cursor: 'pointer' }}>{tx('Cancel')}</button>
-                </>
-              ) : (
-                <button onClick={() => setDeleteConfirm(true)} title={tx('Delete risk')}
-                  style={{ display: 'flex', alignItems: 'center', padding: '6px 10px', borderRadius: 7, background: '#fff', color: 'var(--text-3)', border: '1px solid var(--border)', cursor: 'pointer' }}>
+              {perms.canDeleteRisk && (
+                <InlineConfirm message={tx('Delete this risk?')} confirmLabel={tx('Delete')}
+                  onConfirm={handleDelete} triggerClassName="btn-secondary" triggerTitle={tx('Delete risk')}>
                   <Trash2 size={13} />
-                </button>
-              ))}
+                </InlineConfirm>
+              )}
             </div>
           </div>
         </div>
@@ -283,7 +272,7 @@ export function RiskDetailPage() {
           {risk.source_connector === 'entra' && risk.source_entity_id && (
             <button
               onClick={() => navigate(`/app/findings/entra/users/${risk.source_entity_id}`)}
-              style={{ fontSize: 11, fontWeight: 500, padding: '4px 10px', borderRadius: 6, background: '#fff', color: '#5D0F0F', border: '1px solid #f0dada', cursor: 'pointer', flexShrink: 0 }}>{tx('View user →')}</button>
+              className="btn-secondary btn-sm" style={{ flexShrink: 0 }}>{tx('View user →')}</button>
           )}
         </div>
       )}
@@ -309,7 +298,7 @@ export function RiskDetailPage() {
           <AlertTriangle size={13} style={{ color: '#8C1616', flexShrink: 0 }} />
           <p style={{ fontSize: 12, color: '#8C1616' }}>{tx('Periodic review overdue (was due')} {new Date(risk.review_date).toLocaleDateString(appLocale())}) —
                       </p>
-          <button onClick={() => setTab('reviews')} style={{ fontSize: 12, color: '#8C1616', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{tx('complete review')}</button>
+          <button type="button" onClick={() => setTab('reviews')} className="btn-link">{tx('complete review')}</button>
         </div>
       )}
 
@@ -319,26 +308,17 @@ export function RiskDetailPage() {
           from the summary above, so the tabs read as one place to work. */}
       <section style={{
         margin: '16px 28px 40px', borderRadius: 14, overflow: 'hidden',
-        border: '1px solid var(--border-2)', borderTop: '3px solid var(--crimson)',
-        background: FILE_BG, boxShadow: '0 1px 2px rgba(41,32,33,0.04), 0 8px 24px -14px rgba(41,32,33,0.18)',
+        border: '1px solid var(--border)',
+        background: FILE_BG,
       }}>
       <div style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '10px 14px 0' }}>
-        <p className="eyebrow" style={{ margin: '0 4px 8px', color: 'var(--crimson)' }}>{tx('Risk file')}</p>
+        <p className="eyebrow" style={{ margin: '0 4px 8px' }}>{tx('Risk file')}</p>
         <div role="tablist" style={{ display: 'flex', gap: 4, overflowX: 'auto' }}>
         {TABS.map(t => {
           const active = tab === t.id
           return (
           <button key={t.id} role="tab" aria-selected={active} onClick={() => setTab(t.id)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              padding: '8px 14px', fontSize: 12.5, fontWeight: active ? 600 : 500,
-              color: active ? 'var(--crimson)' : 'var(--text-2)',
-              background: active ? FILE_BG : 'transparent',
-              border: '1px solid', borderColor: active ? 'var(--border)' : 'transparent', borderBottom: 'none',
-              borderRadius: '9px 9px 0 0', marginBottom: -1, cursor: 'pointer',
-              transition: 'color 0.15s, background 0.15s',
-              whiteSpace: 'nowrap',
-            }}>
+            type="button" className={active ? 'tab-btn is-active' : 'tab-btn'}>
             <t.icon size={13} />
             {t.label}
           </button>
@@ -537,7 +517,7 @@ function OverviewTab({ risk, member, iScore, perms, riskWithCollabs, organizatio
               <p style={{ fontSize: 11, color: 'var(--text-3)' }}>{tx('Collaborators (')}{collaborators.length}/10)</p>
               {perms.canEditRisk(riskWithCollabs) && collaborators.length < 10 && (
                 <button onClick={() => setShowAddCollab(s => !s)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--crimson)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                  type="button" className="btn-link" style={{ fontSize: 'var(--t-meta)' }}>
                   <Plus size={12} /> {tx('Add')}</button>
               )}
             </div>
@@ -577,7 +557,7 @@ function OverviewTab({ risk, member, iScore, perms, riskWithCollabs, organizatio
                     {perms.canEditRisk(riskWithCollabs) && (
                       <button onClick={async () => { setCollabError(''); try { await removeCollaborator(c.id) } catch (err) { setCollabError(err.message) } }}
                         title={tx('Remove collaborator')}
-                        style={{ padding: 3, borderRadius: 5, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-3)' }}>
+                        type="button" className="btn-ghost btn-icon btn-sm is-danger">
                         <Trash2 size={12} />
                       </button>
                     )}
@@ -698,7 +678,7 @@ function ControlsTab({ riskId, canManage, canTest, gaps = [] }) {
                   <p style={{ fontSize: 11, color: 'var(--text-3)' }}>{c.control_id} · {c.control_type}</p>
                 </div>
                 <button onClick={() => { linkControl(c.id); setShowLink(false) }}
-                  style={{ fontSize: 12, padding: '5px 12px', borderRadius: 6, background: '#eff6ff', color: '#1e40af', border: '1px solid #bfdbfe', cursor: 'pointer' }}>{tx('Link')}</button>
+                  type="button" className="btn-secondary btn-sm">{tx('Link')}</button>
               </div>
             ))}
           </div>
@@ -821,15 +801,11 @@ function ControlsTab({ riskId, canManage, canTest, gaps = [] }) {
                 </div>
                 {canManage && <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                   <button onClick={() => { setEditCtrl(ctrl); setForm({ name:ctrl.name, description:ctrl.description||'', control_type:ctrl.control_type, control_frequency:ctrl.control_frequency, effectiveness:ctrl.effectiveness, is_automated:ctrl.is_automated, framework_ref:ctrl.framework_ref||'', notes:ctrl.notes||'' }); setShowAdd(false) }}
-                    style={{ padding: '5px', borderRadius: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-3)' }}
-                    onMouseOver={e => e.currentTarget.style.background='var(--surface)'}
-                    onMouseOut={e => e.currentTarget.style.background='none'}>
+                    type="button" className="btn-ghost btn-icon btn-sm">
                     <Edit2 size={13} />
                   </button>
                   <button onClick={() => unlinkControl(ctrl.id)}
-                    style={{ padding: '5px', borderRadius: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-3)' }}
-                    onMouseOver={e => e.currentTarget.style.background='#FBEAEA'}
-                    onMouseOut={e => e.currentTarget.style.background='none'}>
+                    type="button" className="btn-ghost btn-icon btn-sm is-danger">
                     <Trash size={13} />
                   </button>
                 </div>}
@@ -946,7 +922,7 @@ function EvidenceTab({ riskId, canManage }) {
                   </div>
 
                   <button onClick={() => deleteEvidence(ev.id)} title={tx('Remove evidence')}
-                    style={{ padding: 5, borderRadius: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-3)', flexShrink: 0 }}>
+                    type="button" className="btn-ghost btn-icon btn-sm is-danger" style={{ flexShrink: 0 }}>
                     <Trash size={13} />
                   </button>
                 </div>
@@ -1024,7 +1000,7 @@ function KRIsTab({ riskId, canManage }) {
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: rag.color, flexShrink: 0 }} />
                       <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{kri.name}</p>
                     </div>
-                    <button onClick={() => deleteKRI(kri.id)} style={{ padding: 4, borderRadius: 5, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-3)' }}><Trash size={12} /></button>
+                    <button type="button" onClick={() => deleteKRI(kri.id)} className="btn-ghost btn-icon btn-sm is-danger"><Trash size={12} /></button>
                   </div>
                   {kri.current_value != null && (
                     <p style={{ fontSize: 28, fontWeight: 300, color: rag.color, lineHeight: 1, marginBottom: 4 }}>{kri.current_value}{kri.unit||''}</p>

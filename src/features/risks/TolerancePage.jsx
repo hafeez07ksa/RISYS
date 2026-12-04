@@ -149,10 +149,8 @@ function CategoryCard({ category, tolerance, risks, matrix, canEdit, onSave }) {
   return (
     <div className="card" style={{ overflow: 'hidden' }}>
       <button onClick={() => setOpen(o => !o)}
-        style={{
-          width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px',
-          background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'start',
-        }}>
+        type="button" className="btn-bare"
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px' }}>
         {open ? <ChevronDown size={14} style={{ color: 'var(--text-3)' }} /> : <ChevronRight size={14} style={{ color: 'var(--text-3)' }} className='rtl-flip' />}
 
         <span style={{ fontSize: 'var(--t-body)', fontWeight: 500, color: 'var(--text)', flex: 1 }}>
@@ -426,7 +424,7 @@ function AuthorityPanel({ canEdit }) {
                       {nameOf(h.user_id)}
                       {canEdit && (
                         <button onClick={() => removeHolder(h).catch(e => setError(e.message))} title={tx('Remove')}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--text-3)', display: 'flex' }}>
+                          type="button" className="btn-ghost btn-icon btn-sm is-danger">
                           <X size={11} />
                         </button>
                       )}

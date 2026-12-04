@@ -177,6 +177,109 @@
   .btn-primary { background: var(--crimson); color: #fff; border-color: var(--crimson); }
   .btn-secondary { border-color: var(--border-2); }
   .btn-primary:disabled, .btn-secondary:disabled, .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-sm { padding: 4px 10px; font-size: var(--t-meta); }
+  .btn-lg { padding: 10px 16px; font-size: var(--t-body); }
+  .btn-icon { padding: 7px; }
+  .btn-icon.btn-sm { padding: 4px; }
+  .btn-ghost.is-danger:hover:not(:disabled) { background: var(--critical-bg); color: var(--critical); }
+  .btn-secondary.is-danger { color: var(--critical); border-color: var(--critical-bd); }
+  .btn-secondary.is-danger:hover:not(:disabled) { background: var(--critical-bg); color: var(--critical); }
+  /* A toggle that stays a button (e.g. "Assigned to me"): pressed state. */
+  .btn-secondary.is-on { background: var(--crimson-wash); border-color: var(--crimson); color: var(--crimson); }
+
+  /* The same buttons on a dark surface (leave-page bar, dark banners). */
+  .surface-dark .btn-primary { background: #f6eeec; border-color: #f6eeec; color: #1f1718; }
+  .surface-dark .btn-primary:hover:not(:disabled) { background: #fff; }
+  .surface-dark .btn-secondary { background: transparent; border-color: rgba(246,238,236,0.25); color: #e9d9d6; }
+  .surface-dark .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.08); color: #fff; }
+
+  /* Clickable row, card, header or disclosure that should look like its
+     content, not like a button. Resets the native button chrome only. */
+  .btn-bare {
+    background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+    font: inherit; color: inherit; text-align: start; letter-spacing: inherit; text-transform: inherit;
+  }
+  .btn-bare:disabled { cursor: default; }
+
+  /* Text-only action inside a sentence, card header or footer. */
+  .btn-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: none; border: 0; padding: 0; cursor: pointer;
+    font: inherit; font-size: var(--t-sm); font-weight: 500; color: var(--crimson);
+    text-align: start;
+  }
+  .btn-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 2px; }
+  .btn-link.is-muted { color: var(--text-3); font-weight: 400; }
+  .btn-link.is-muted:hover:not(:disabled) { color: var(--text); text-decoration: none; }
+  .btn-link:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Underlined section tabs. */
+  .tab-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 12px; margin-bottom: -1px;
+    background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer;
+    font-size: var(--t-body); font-weight: 400; color: var(--text-3); white-space: nowrap;
+    transition: color var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.is-active { color: var(--text); font-weight: 600; border-bottom-color: var(--crimson); }
+
+  /* Segmented control: a small set of mutually exclusive views or filters. */
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--surface); }
+  .seg > button {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: var(--t-meta); font-weight: 500; padding: 4px 10px; border-radius: 7px;
+    color: var(--text-3); background: transparent; border: none; cursor: pointer;
+    transition: background var(--dur-2), color var(--dur-2);
+  }
+  .seg > button:hover:not(.is-on):not(:disabled) { color: var(--text); }
+  .seg > button.is-on { background: var(--bg-2); color: var(--text); box-shadow: var(--e-1); }
+  .seg > button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Pill toggle for multi-select options and quick picks. */
+  .chip-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 11px; border-radius: var(--r-full);
+    border: 1px solid var(--border-2); background: var(--bg-2);
+    font-size: var(--t-meta); font-weight: 500; color: var(--text-2); cursor: pointer; white-space: nowrap;
+    transition: background var(--dur-2), border-color var(--dur-2), color var(--dur-2);
+  }
+  .chip-btn:hover:not(:disabled):not(.is-on) { background: var(--surface); color: var(--text); }
+  .chip-btn.is-on { background: var(--crimson-wash); border-color: var(--crimson); color: var(--crimson); font-weight: 600; }
+  .chip-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* One option in a row of equal-width choices (score scales, reasons). */
+  .choice-btn {
+    flex: 1; padding: 8px 6px; border-radius: var(--r-md); cursor: pointer;
+    border: 1px solid var(--border-2); background: var(--bg-2);
+    font-size: var(--t-sm); color: var(--text-2); text-align: center;
+    transition: background var(--dur-2), border-color var(--dur-2), color var(--dur-2);
+  }
+  .choice-btn:hover:not(:disabled):not(.is-on) { border-color: var(--rose); color: var(--text); }
+  .choice-btn.is-on { background: var(--crimson); border-color: var(--crimson); color: #fff; font-weight: 600; }
+  .choice-btn.is-soft { text-align: start; padding: 9px 11px; }
+  .choice-btn.is-soft.is-on { background: var(--crimson-wash); color: var(--text); font-weight: 400; }
+  .choice-btn:disabled { cursor: default; opacity: 0.6; }
+
+  /* A whole card that opens something. Border darkens; nothing lifts. */
+  .card-hover { transition: border-color var(--dur-2) var(--ease); }
+  .card-hover:hover { border-color: var(--border-2); }
+
+  /* Clickable stat tile that filters the list below it. */
+  .stat-btn { background: transparent; border: 0; cursor: pointer; transition: background var(--dur-2) var(--ease); }
+  .stat-btn:hover:not(:disabled):not(.is-on) { background: var(--hover); }
+  .stat-btn.is-on { background: var(--crimson-wash); }
+  .stat-btn:disabled { cursor: default; }
+
+  /* Item in a popover menu. */
+  .menu-row {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: start;
+    padding: 7px 9px; border: none; border-radius: var(--r); background: transparent;
+    font-size: var(--t-sm); color: var(--text-2); cursor: pointer;
+  }
+  .menu-row:hover { background: var(--surface); color: var(--text); }
+  .menu-row.is-danger { color: var(--critical); }
+  .menu-row.is-danger:hover { background: var(--critical-bg); }
 
   /* ── Surfaces ─────────────────────────────────────────────────────────── */
   .card {

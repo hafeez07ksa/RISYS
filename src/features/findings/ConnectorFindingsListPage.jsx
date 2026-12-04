@@ -108,9 +108,9 @@ function StatCard({ label, value, icon: Icon, tone, active, onClick }) {
   }[tone]
   return (
     <button type="button" onClick={onClick}
-      className='rounded-xl p-4 flex flex-col gap-2 transition-all text-start'
+      className='btn-bare rounded-xl p-4 flex flex-col gap-2'
       style={{
-        background: map.bg, border: `1px solid ${active ? map.color : map.bd}`, cursor: 'pointer',
+        background: map.bg, border: `1px solid ${active ? map.color : map.bd}`,
         boxShadow: active ? `0 0 0 1px ${map.color}` : 'none',
       }}>
       <div className="flex items-center justify-between w-full">
@@ -161,16 +161,10 @@ function CategoryIcon({ meta }) {
 
 function Segmented({ options, value, onChange }) {
   return (
-    <div className="flex gap-1 p-1 rounded-lg flex-shrink-0" style={{ background: '#f5f3f3' }}>
+    <div className="seg flex-shrink-0">
       {options.map(([val, lbl, color]) => (
         <button key={val} onClick={() => onChange(val)}
-          className="px-3 py-1.5 rounded-md text-xs transition-colors"
-          style={{
-            background: value === val ? '#fff' : 'transparent',
-            color:      value === val ? (color || '#1a1314') : '#8a7070',
-            border:     value === val ? '1px solid #e5e0e0' : '1px solid transparent',
-            fontWeight: value === val ? 500 : 400,
-          }}>{tx(lbl)}</button>
+          type="button" className={value === val ? 'is-on' : ''}>{tx(lbl)}</button>
       ))}
     </div>
   )
@@ -276,17 +270,14 @@ export function ConnectorFindingsListPage({ connectorId }) {
         actions={
           <div className="flex items-center gap-2">
             <button onClick={refreshAll} title={tx('Refresh')}
-              className="w-8 h-8 flex items-center justify-center rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#8a7070' }}>
+              className="btn-secondary w-8 h-8">
               <RefreshCw size={13} />
             </button>
             <button onClick={() => navigate(view.settingsPath)}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <Settings size={13} /> {tx('Scan settings')}</button>
             <button onClick={() => navigate('/app/findings')}
-              className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border hover:bg-[#f5f3f3]"
-              style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+              className="btn-secondary">
               <ArrowLeft size={13} className='rtl-flip' /> {tx('Back to Findings')}</button>
           </div>
         }
@@ -369,8 +360,7 @@ export function ConnectorFindingsListPage({ connectorId }) {
             </p>
             {findings.length === 0 && !resolvedView && (
               <button onClick={() => navigate(view.settingsPath)}
-                className="mt-4 text-xs px-4 py-2 rounded-lg"
-                style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>{tx('Go to')} {view.settingsName} {tx('settings')}</button>
+                className="btn-primary mt-4">{tx('Go to')} {view.settingsName} {tx('settings')}</button>
             )}
           </div>
         ) : (
@@ -394,8 +384,7 @@ export function ConnectorFindingsListPage({ connectorId }) {
             {visible.length > limit && (
               <div className="flex justify-center mt-4">
                 <button onClick={() => setLimit(l => l + PAGE_SIZE)}
-                  className="text-xs px-4 py-2 rounded-lg border hover:bg-[#f5f3f3]"
-                  style={{ borderColor: '#e5e0e0', color: '#4a3a3a', background: '#fff' }}>{tx('Show')} {Math.min(PAGE_SIZE, visible.length - limit)} {tx('more')}</button>
+                  className="btn-secondary">{tx('Show')} {Math.min(PAGE_SIZE, visible.length - limit)} {tx('more')}</button>
               </div>
             )}
           </>
@@ -463,32 +452,27 @@ function FindingCard({ finding, view, catMeta, triage, onTriage, onOpenIncident,
       <div className="flex gap-2 flex-wrap items-center">
         {!resolved && (
           <button onClick={onTriage}
-            className="text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-[#fef2f2]"
-            style={{ borderColor: '#fecaca', color: '#b91c1c' }}>
+            className="btn-secondary is-danger">
             {triage ? tx('Review triage') : tx('Triage finding')}
           </button>
         )}
         {triage?.risk_id && (
           <button onClick={() => onOpenRisk(triage.risk_id)}
-            className="text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-[#f5f3f3]"
-            style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>{tx('Open risk')}</button>
+            className="btn-secondary">{tx('Open risk')}</button>
         )}
         {canIncident && (
           <button onClick={() => setRaising((r) => !r)} aria-expanded={raising}
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-[#f5f3f3]"
-            style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+            className="btn-secondary">
             <Siren size={12} /> {tx('Raise incident')}</button>
         )}
         {finding.incidentId && (
           <button onClick={onOpenIncident}
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-[#fef2f2]"
-            style={{ borderColor: '#fecaca', color: '#b91c1c' }}>
+            className="btn-secondary is-danger">
             <Siren size={12} /> {tx('Open incident')}</button>
         )}
         {finding.sourceUrl && (
           <a href={finding.sourceUrl} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-[#f5f3f3]"
-            style={{ borderColor: '#e5e0e0', color: '#4a3a3a' }}>
+            className="btn-secondary">
             <ExternalLink size={12} /> {tx('View in')} {view.portalName || 'source'}
           </a>
         )}

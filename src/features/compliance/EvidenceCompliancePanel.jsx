@@ -301,13 +301,7 @@ export function EvidenceCompliancePanel({
               return (
                 <button key={opt} type="button" role="radio" aria-checked={on} disabled={!canEdit}
                   onClick={() => setAnswer(f.key, opt)}
-                  style={{
-                    padding: '5px 16px', borderRadius: 'var(--r)', fontSize: 12, fontWeight: on ? 600 : 500,
-                    cursor: canEdit ? 'pointer' : 'not-allowed',
-                    color: on ? '#fff' : 'var(--text-2)',
-                    background: on ? 'var(--crimson)' : 'var(--bg-2)',
-                    border: `1px solid ${on ? 'var(--crimson)' : 'var(--border-2)'}`,
-                  }}>
+                  className={on ? 'chip-btn is-on' : 'chip-btn'} style={{ padding: '5px 16px' }}>
                   {opt === 'yes' ? tx('Yes') : tx('No')}
                 </button>
               )
@@ -344,13 +338,7 @@ export function EvidenceCompliancePanel({
               return (
                 <button key={opt} type="button" aria-pressed={on} disabled={!canEdit}
                   onClick={() => setAnswer(f.key, on ? list.filter(x => x !== opt) : [...list, opt])}
-                  style={{
-                    padding: '4px 11px', borderRadius: 'var(--r-full)', fontSize: 12, fontWeight: on ? 600 : 500,
-                    cursor: canEdit ? 'pointer' : 'not-allowed',
-                    color: on ? 'var(--crimson)' : 'var(--text-2)',
-                    background: on ? 'var(--crimson-wash)' : 'var(--bg-2)',
-                    border: `1px solid ${on ? 'var(--crimson)' : 'var(--border-2)'}`,
-                  }}>
+                  className={on ? 'chip-btn is-on' : 'chip-btn'}>
                   {opt}
                 </button>
               )
@@ -367,15 +355,14 @@ export function EvidenceCompliancePanel({
                 borderRadius: 'var(--r)', border: '1px solid var(--border)', background: 'var(--surface)',
               }}>
                 <FileText size={13} style={{ color: 'var(--taupe)', flexShrink: 0 }} />
-                <button type="button" onClick={() => openFile(m.path)} className="truncate" title={tx('Open (signed link)')}
-                  style={{ flex: 1, textAlign: 'start', background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                    fontSize: 'var(--t-sm)', color: 'var(--crimson)' }}>
+                <button type="button" onClick={() => openFile(m.path)} className="btn-link truncate" title={tx('Open (signed link)')}
+                  style={{ flex: 1, display: 'block', fontWeight: 400 }}>
                   {m.name}
                 </button>
                 <span className="tnum" style={{ fontSize: 'var(--t-micro)', color: 'var(--text-3)', flexShrink: 0 }}>{formatSize(m.size)}</span>
                 {canEdit && (
                   <button type="button" onClick={() => removeFile(f.key, m.path)} aria-label={`Remove ${m.name}`}
-                    style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: 'var(--text-3)', display: 'flex' }}>
+                    className="btn-ghost btn-icon btn-sm is-danger">
                     <X size={12} />
                   </button>
                 )}

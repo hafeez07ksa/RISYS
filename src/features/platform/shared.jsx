@@ -286,8 +286,7 @@ export function CopyBtn({ text, label = 'Copy link' }) {
     setCopied(true); setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <button onClick={copy} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 600, padding: '6px 11px', borderRadius: 8, cursor: 'pointer',
-      background: copied ? '#ECF4EE' : 'var(--surface)', color: copied ? '#2F6B3C' : 'var(--crimson)', border: `1px solid ${copied ? '#C8DECD' : 'var(--border)'}` }}>
+    <button type="button" onClick={copy} className="btn-secondary btn-sm" style={copied ? { color: 'var(--low)' } : undefined}>
       {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? 'Copied' : label}
     </button>
   )

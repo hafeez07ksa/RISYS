@@ -20,10 +20,8 @@ export function Stepper({ steps, current, onStepClick, completed = [] }) {
               disabled={!reachable}
               onClick={() => reachable && onStepClick?.(i)}
               aria-current={active ? 'step' : undefined}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none',
-                padding: '4px 2px', cursor: reachable ? 'pointer' : 'default', minWidth: 0,
-              }}
+              className="btn-bare"
+              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 2px', minWidth: 0 }}
             >
               <span style={{
                 width: 21, height: 21, borderRadius: 999, flexShrink: 0,

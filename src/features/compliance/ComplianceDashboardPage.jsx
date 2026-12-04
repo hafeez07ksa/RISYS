@@ -156,11 +156,11 @@ export function ComplianceDashboardPage() {
             </p>
           </div>
           <div className="db-actions">
-            <Link to="/app/compliance/reviews" className="db-btn"><CalendarX size={14} /> {tx('Review calendar')}</Link>
+            <Link to="/app/compliance/reviews" className="btn-secondary"><CalendarX size={14} /> {tx('Review calendar')}</Link>
             {perms.canGenerateReports && (
-              <Link to="/app/reports/new" className="db-btn db-btn--primary"><FileText size={14} /> {tx('Generate report')}</Link>
+              <Link to="/app/reports/new" className="btn-primary"><FileText size={14} /> {tx('Generate report')}</Link>
             )}
-            <button onClick={refresh} className="db-btn db-btn--icon" title={tx('Re-measure and refresh')} aria-label={tx('Re-measure and refresh')}>
+            <button onClick={refresh} className="btn-secondary btn-icon" title={tx('Re-measure and refresh')} aria-label={tx('Re-measure and refresh')}>
               <RefreshCw size={14} className={refreshing ? 'is-spinning' : ''} />
             </button>
           </div>
@@ -216,7 +216,7 @@ function FrameworkCard({ data, runs }) {
               ? tx('Choose your CCC role and data level in Settings → Organization.')
               : tx('Answer the PDPL scope questions in Settings → Organization.')}
           </p>
-          <Link to="/app/settings?tab=organization" className="db-btn" style={{ marginBlockStart: 10 }}>{tx('Set scope')}</Link>
+          <Link to="/app/settings?tab=organization" className="btn-secondary" style={{ marginBlockStart: 10 }}>{tx('Set scope')}</Link>
         </div>
       </Panel>
     )
@@ -588,7 +588,7 @@ function StatusReports({ frameworks, runs, canGenerate }) {
                     {!f.active ? (
                       <span className="db-muted">{tx('Set the scope first')}</span>
                     ) : canGenerate ? (
-                      <Link to={`/app/reports/new?type=${meta.report}`} className="db-btn" style={{ display: 'inline-flex' }}>
+                      <Link to={`/app/reports/new?type=${meta.report}`} className="btn-secondary" style={{ display: 'inline-flex' }}>
                         {tx('Generate')}
                       </Link>
                     ) : null}

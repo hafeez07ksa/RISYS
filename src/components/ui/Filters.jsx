@@ -51,15 +51,7 @@ export function FilterBar({
           {views.map((v) => {
             const on = v.value === activeView
             return (
-              <button key={v.value} onClick={() => onViewChange?.(v.value)} style={{
-                display: 'flex', alignItems: 'center', gap: 5,
-                padding: '4px 10px', borderRadius: 'var(--r-full)',
-                fontSize: 'var(--t-sm)', cursor: 'pointer',
-                border: `1px solid ${on ? '#f0dada' : 'transparent'}`,
-                background: on ? 'var(--crimson-wash)' : 'transparent',
-                color: on ? 'var(--crimson)' : 'var(--text-3)',
-                fontWeight: on ? 500 : 400,
-              }}>
+              <button type="button" key={v.value} onClick={() => onViewChange?.(v.value)} className={on ? 'chip-btn is-on' : 'chip-btn'}>
                 {tx(v.label)}
                 {v.count != null && <span className="tnum" style={{ opacity: 0.7 }}>{v.count}</span>}
               </button>
@@ -84,8 +76,7 @@ export function FilterBar({
               style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 'var(--t-body)', color: 'var(--text)', minWidth: 0 }}
             />
             {search && (
-              <button onClick={() => onSearchChange('')} aria-label={tx('Clear search')}
-                style={{ border: 'none', background: 'none', color: 'var(--text-3)', cursor: 'pointer', display: 'flex', padding: 0 }}>
+              <button type="button" onClick={() => onSearchChange('')} aria-label={tx('Clear search')} className="btn-link is-muted">
                 <X size={12} />
               </button>
             )}
@@ -136,16 +127,9 @@ export function FilterBar({
               />
             ))
           })}
-          <button onClick={clearAll} style={{
-            fontSize: 'var(--t-meta)', color: 'var(--text-3)', background: 'none',
-            border: 'none', cursor: 'pointer', padding: '0 4px', textDecoration: 'underline',
-          }}>{tx('Clear all')}</button>
+          <button type="button" onClick={clearAll} className="btn-link is-muted" style={{ fontSize: 'var(--t-meta)', padding: '0 4px' }}>{tx('Clear all')}</button>
           {onSaveView && (
-            <button onClick={onSaveView} style={{
-              display: 'flex', alignItems: 'center', gap: 4,
-              fontSize: 'var(--t-meta)', color: 'var(--crimson)', background: 'none',
-              border: 'none', cursor: 'pointer', padding: '0 4px',
-            }}>
+            <button type="button" onClick={onSaveView} className="btn-link" style={{ fontSize: 'var(--t-meta)', padding: '0 4px' }}>
               <Bookmark size={11} /> {tx('Save view')}</button>
           )}
         </div>
@@ -164,10 +148,7 @@ export function Chip({ label, value, onRemove }) {
     }}>
       <span style={{ color: 'var(--text-3)' }}>{tx(label)}:</span>
       <span style={{ fontWeight: 500 }}>{value}</span>
-      <button onClick={onRemove} aria-label={`${tx('Remove filter')}: ${tx(label)}`} style={{
-        display: 'flex', width: 15, height: 15, alignItems: 'center', justifyContent: 'center',
-        border: 'none', background: 'none', color: 'var(--text-3)', cursor: 'pointer', borderRadius: 999,
-      }}>
+      <button type="button" onClick={onRemove} aria-label={`${tx('Remove filter')}: ${tx(label)}`} className="btn-link is-muted">
         <X size={10} />
       </button>
     </span>

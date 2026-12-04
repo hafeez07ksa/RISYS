@@ -61,8 +61,9 @@ function BandDistribution({ risks, matrix, quickFilter, onQuickFilter }) {
       <div style={{ display: 'flex', height: 10, borderRadius: 5, overflow: 'hidden', gap: 2, background: 'var(--surface)' }}>
         {bands.map(b => counts[b] > 0 && (
           <button key={b} onClick={() => onQuickFilter(`band:${b}`)} title={`${bandMeta(b).label}: ${counts[b]}`}
+            type="button" className="btn-bare"
             style={{
-              width: `${(counts[b] / total) * 100}%`, border: 'none', padding: 0, cursor: 'pointer',
+              width: `${(counts[b] / total) * 100}%`,
               background: bandMeta(b).color,
               opacity: quickFilter && quickFilter !== `band:${b}` ? 0.3 : 1,
               transition: 'width 0.5s var(--ease), opacity var(--dur-2)',
@@ -76,9 +77,9 @@ function BandDistribution({ risks, matrix, quickFilter, onQuickFilter }) {
           const active = quickFilter === `band:${b}`
           return (
             <button key={b} onClick={() => onQuickFilter(`band:${b}`)}
-              className="row-hover"
+              type="button" className="btn-bare row-hover"
               style={{
-                textAlign: 'start', padding: '6px 8px', borderRadius: 'var(--r-md)', cursor: 'pointer',
+                padding: '6px 8px', borderRadius: 'var(--r-md)',
                 border: `1px solid ${active ? meta.color : 'transparent'}`,
                 background: active ? meta.bg : 'transparent',
               }}>
@@ -144,11 +145,10 @@ function GateSummary({ risks, quickFilter, onQuickFilter }) {
             const Icon = r.icon
             const active = quickFilter === r.key
             return (
-              <button key={r.key} onClick={() => onQuickFilter(r.key)} className="row-hover"
+              <button type="button" key={r.key} onClick={() => onQuickFilter(r.key)} className="btn-bare row-hover"
                 style={{
                   display: 'flex', alignItems: 'center', gap: 7, padding: '5px 7px', borderRadius: 'var(--r)',
-                  border: 'none', background: active ? r.bg : 'transparent',
-                  cursor: 'pointer', textAlign: 'start',
+                  background: active ? r.bg : 'transparent',
                 }}>
                 <Icon size={12} style={{ color: r.color, flexShrink: 0 }} />
                 <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text-2)', flex: 1 }}>{r.label}</span>
@@ -181,11 +181,11 @@ function Attention({ risks, quickFilter, onQuickFilter }) {
           const Icon = item.icon
           const active = quickFilter === item.key
           return (
-            <button key={item.key} onClick={() => onQuickFilter(item.key)} className="row-hover"
+            <button type="button" key={item.key} onClick={() => onQuickFilter(item.key)} className="btn-bare row-hover"
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, padding: '8px 9px', borderRadius: 'var(--r-md)',
                 border: `1px solid ${active ? 'var(--crimson)' : 'var(--border-3)'}`,
-                background: active ? 'var(--crimson-wash)' : 'transparent', cursor: 'pointer', textAlign: 'start',
+                background: active ? 'var(--crimson-wash)' : 'transparent',
               }}>
               <span style={{
                 width: 26, height: 26, borderRadius: 'var(--r-md)', flexShrink: 0,
@@ -241,14 +241,12 @@ export function LifecyclePipeline({ risks, value, onChange }) {
         return (
           <div key={s.value} style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 104 }}>
             <button onClick={() => onChange(active ? '' : s.value)} title={s.desc}
+              type="button" className={active ? 'btn-bare' : 'btn-bare row-hover'}
               style={{
-                flex: 1, textAlign: 'start', padding: '7px 10px', borderRadius: 'var(--r-md)', cursor: 'pointer',
-                border: 'none', background: active ? s.bg : 'transparent',
+                flex: 1, padding: '7px 10px', borderRadius: 'var(--r-md)',
+                background: active ? s.bg : undefined,
                 boxShadow: active ? `inset 0 0 0 1px ${s.border}` : 'none',
-                transition: 'background var(--dur-2)',
-              }}
-              onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--hover)' }}
-              onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent' }}>
+              }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: s.color, opacity: n ? 1 : 0.35 }} />
                 <span style={{ fontSize: 'var(--t-micro)', color: active ? s.color : 'var(--text-3)', fontWeight: active ? 600 : 400, whiteSpace: 'nowrap' }}>
