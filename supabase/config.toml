@@ -45,3 +45,7 @@ verify_jwt = true
 # Also Evidence Intelligence, document versions (ingest) and the document assistant (ask).
 [functions.ai-gateway]
 verify_jwt = true
+
+# Removes a deleted company's files (Storage API); platform admins only, deleted companies only.
+[functions.platform-purge-files]
+verify_jwt = true

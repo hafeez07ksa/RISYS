@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
+import { callEdgeFunction } from '@/lib/functions'
 import { useAuth } from './useAuth'
 import { inviteUrl } from '@/lib/env'
 
@@ -85,10 +86,20 @@ export function usePlatform() {
     setStatus: async (orgId, status, reason) =>
       after(await call('platform_set_org_status', { p_org: orgId, p_status: status, p_reason: reason || null })),
 
-    deleteCompany: async (orgId, confirmName, reason) =>
-      after(await call('platform_delete_organization', {
+    // The database removes the rows; files need the Storage API, so a second step removes them.
+    deleteCompany: async (orgId, confirmName, reason) => {
+      const result = await call('platform_delete_organization', {
         p_org: orgId, p_confirm_name: confirmName, p_reason: reason || null,
-      })),
+      })
+      try {
+        result.files_removed = (await callEdgeFunction('platform-purge-files', { org_id: orgId })).removed
+      } catch (e) {
+        await after(result)
+        throw new Error(`The company was deleted, but its files were not removed: ${e.message}. ` +
+          `Run the platform-purge-files function again for company ${orgId}.`)
+      }
+      return after(result)
+    },
 
     getCompany: (orgId) => call('platform_get_organization', { p_org: orgId }),
 

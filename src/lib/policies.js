@@ -125,9 +125,15 @@ export async function sha256Hex(file) {
 }
 
 /** Upload under <org>/library/<area>/ (policies | evidence) and describe the file. */
-export async function uploadLibraryFile(orgId, area, file) {
+export const uploadLibraryFile = (orgId, area, file) => uploadFileTo(`${orgId}/library/${area}`, file)
+
+// Copies of breach notifications: a folder only privacy readers can open, and nobody can delete
+// (storage policies in 20261204120700_privacy_files.sql).
+export const uploadPrivacyFile = (orgId, file) => uploadFileTo(`${orgId}/privacy/breaches`, file)
+
+async function uploadFileTo(folder, file) {
   const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-  const path = `${orgId}/library/${area}/${Date.now()}_${safe}`
+  const path = `${folder}/${Date.now()}_${safe}`
   const sha256 = await sha256Hex(file)
   const { error } = await supabase.storage.from(LIBRARY_BUCKET).upload(path, file, { upsert: false, cacheControl: '3600' })
   if (error) throw new Error(`${tx('File upload failed:')} ${error.message}`)

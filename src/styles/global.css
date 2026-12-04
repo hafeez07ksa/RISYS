@@ -10,9 +10,9 @@
  * Display is the wordmark and print covers only — nothing in the UI. If the
  * brand's Optima licence lands, it replaces --font-display and nothing else.
  */
-/* Faces are loaded in index.html with preconnect — an @import here would
- * block rendering until the CSS file itself had been fetched and parsed. */
+/* Faces are self-hosted (fonts.css): the CSP allows fonts from 'self' only. */
 
+@import './fonts.css';
 @import './tokens.css';
 
 @tailwind base;

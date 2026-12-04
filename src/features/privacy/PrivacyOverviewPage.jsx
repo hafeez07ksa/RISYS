@@ -6,7 +6,7 @@ import { MetricStrip } from '@/components/ui/Metric'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { usePermissions } from '@/hooks/usePermissions'
-import { useMyWork, WORK_KINDS } from '@/hooks/useMyWork'
+import { useMyWork, WORK_KINDS, workDetail } from '@/hooks/useMyWork'
 import { useActivities, useRequests, useBreaches, useAssessments, usePrivacySettings } from '@/hooks/usePrivacy'
 import { requestOpen, requestDaysLeft, breachHoursLeft, ropaGaps, REQUEST_TYPES } from '@/lib/privacy'
 import { labelOf } from '@/lib/policies'
@@ -106,7 +106,7 @@ export function PrivacyOverviewPage() {
                   {mine.map((i) => (
                     <tr key={`${i.kind}:${i.item_id}`} className="row-hover" style={{ cursor: 'pointer' }} onClick={() => navigate(i.href)}>
                       <Td style={{ width: 200, color: 'var(--text-3)' }}>{tx(WORK_KINDS[i.kind]?.label)}</Td>
-                      <Td style={{ color: 'var(--text)' }}>{i.ref} · {i.title}{i.detail ? <span style={{ color: 'var(--text-3)' }}> · {tx(i.detail)}</span> : null}</Td>
+                      <Td style={{ color: 'var(--text)' }}>{i.ref} · {i.title}{i.detail ? <span style={{ color: 'var(--text-3)' }}> · {workDetail(i.detail)}</span> : null}</Td>
                       <Td align="right">{i.due_on ? fmtDate(i.due_on) : ''}</Td>
                     </tr>
                   ))}

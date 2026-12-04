@@ -292,7 +292,7 @@ export const FINDING_PROVIDERS = [
     connectorId: 'm365',
     connectorName: tx('Microsoft 365 Security'),
     accent: '#0078D4',
-    piggybakcsOn: 'entra',
+    piggybacksOn: 'entra',
     // Open findings by default; { status: 'resolved' } for history. M365
     // findings are resolved, never deleted, like the other connectors (B11).
     async fetch(orgId, { status = 'open' } = {}) {
@@ -344,7 +344,7 @@ export const FINDING_PROVIDERS = [
     connectorId: 'defender',
     connectorName: tx('Microsoft Defender'),
     accent: '#00B4D8',
-    piggybakcsOn: 'entra',   // reuses Entra token, no separate OAuth
+    piggybacksOn: 'entra',   // reuses Entra token, no separate OAuth
     // Open findings by default; { status: 'resolved' } for history.
     async fetch(orgId, { status = 'open' } = {}) {
       const { data, error } = await supabase
@@ -395,7 +395,7 @@ export const FINDING_PROVIDERS = [
     connectorId: 'sharepoint',
     connectorName: tx('SharePoint Security'),
     accent: '#038387',
-    piggybakcsOn: 'entra',
+    piggybacksOn: 'entra',
     async fetch(orgId, { status = 'open' } = {}) {
       const { data, error } = await supabase
         .from('sharepoint_findings')
@@ -447,7 +447,7 @@ export async function aggregateFindings(orgId, connectedIds) {
 
   const connected = new Set(connectedIds || [])
   const active = FINDING_PROVIDERS.filter(p =>
-    p.piggybakcsOn ? connected.has(p.piggybakcsOn) : connected.has(p.connectorId)
+    p.piggybacksOn ? connected.has(p.piggybacksOn) : connected.has(p.connectorId)
   )
 
   const results = await Promise.all(

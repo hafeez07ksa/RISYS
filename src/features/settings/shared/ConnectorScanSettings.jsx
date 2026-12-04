@@ -173,16 +173,14 @@ function DisconnectCard({ connectorId, title }) {
   const { disconnect } = useConnectors()
 
   const self = CONNECTORS.find((c) => c.id === connectorId)
-  // The field is spelled "piggybakcsOn" in lib/constants; read both spellings
-  // so a later correction there does not silently disable this card.
-  const sharedWith = self?.piggybacksOn ?? self?.piggybakcsOn ?? null
+  const sharedWith = self?.piggybacksOn ?? null
   const targetId = sharedWith ?? connectorId
   const target = CONNECTORS.find((c) => c.id === targetId)
   const targetName = target?.name ?? targetId
 
   // Everything that stops when the shared connection goes.
   const alsoAffected = CONNECTORS
-    .filter((c) => c.id !== targetId && (c.piggybacksOn ?? c.piggybakcsOn) === targetId)
+    .filter((c) => c.id !== targetId && c.piggybacksOn === targetId)
     .map((c) => c.shortName || c.name)
 
   const consequence = sharedWith

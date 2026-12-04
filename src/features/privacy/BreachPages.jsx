@@ -12,7 +12,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { usePermissions } from '@/hooks/usePermissions'
 import { usePeople } from '@/hooks/usePeople'
 import { useBreaches, useBreach } from '@/hooks/usePrivacy'
-import { uploadLibraryFile, labelOf, CRITICALITY } from '@/lib/policies'
+import { uploadPrivacyFile, labelOf, CRITICALITY } from '@/lib/policies'
 import { PDPL, NOTIFIABLE, breachHoursLeft, nowLocal, toInstant, isoToLocal, toList, fromList } from '@/lib/privacy'
 import { fmtDateTime } from '@/lib/reports/models'
 import { Field, SubmitButton, ErrorText, Section, Facts, Th, Td, Empty, personName } from '@/features/audits/parts'
@@ -321,7 +321,7 @@ export function BreachDetailPage() {
                     <input type="file" hidden onChange={async (e) => {
                       const file = e.target.files?.[0]; if (!file) return
                       setBusy('up'); setError('')
-                      try { const meta = await uploadLibraryFile(organization.id, 'evidence', file); setSdaia((x) => ({ ...x, report: meta })) }
+                      try { const meta = await uploadPrivacyFile(organization.id, file); setSdaia((x) => ({ ...x, report: meta })) }
                       catch (err) { setError(err.message) } finally { setBusy('') }
                     }} />
                   </label>

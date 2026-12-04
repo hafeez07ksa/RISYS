@@ -17,11 +17,11 @@ Nothing here is committed or deployed yet; Section 8 lists the steps.
 
 | | |
 |---|---|
-| Audit findings fixed in code | 17 |
+| Audit findings fixed in code | 25 (17 in the first round, 8 in the second) |
 | Duplicate AI evidence pipeline | Removed. Its useful parts are now in Evidence Intelligence. |
 | Still to decide | 2 (Section 6) |
 | Deferred, with reason | 3 (Section 6) |
-| Migrations (in order) | `20261204120200_document_versions`, `20261204120300_audit_hardening`, `20261204120400_evidence_check_status` (notes: `supabase/MIGRATIONS_2026-12-04.md`) |
+| Migrations (in order) | Six, `20261204120200` to `20261204120700` (notes: `supabase/MIGRATIONS_2026-12-04.md`) |
 | Tests | 26 database behaviour tests (run outside the repo, Section 7), 3 new Python tests |
 
 **The most serious problems:**
@@ -129,6 +129,19 @@ The merge also brings in `pdf-lib` and `fflate`, so run **`npm install`** after 
 | 17 | **npm dependencies had known vulnerabilities.** | `npm audit fix` (non-breaking updates only). | `package-lock.json` |
 | — | **8 type errors in the original document code.** | Fixed. **Every edge function passes `deno check`.** | `ai-gateway/documents.ts`<br>`ai-gateway/diff.ts` |
 
+### Second round (open items from the project description and bug register)
+
+| # | Problem | Fix | Files |
+|---|---|---|---|
+| 18 | **Three policies still let any member write.**<br>• `org_counters_all`: any member, viewers included, could rewrite or reset reference counters (RSK-, EVD-, POL-…).<br>• `notif_insert_org`: any member could send anyone a notification with any text and any link.<br>• `finding_triage_all`: any member could triage, edit or delete finding decisions. | **Counters:** `next_ref()` runs with elevated rights and checks membership; clients have no access to the counters.<br>**Notifications:** writers only, to a member of the same workspace, in-app links only.<br>**Triage:** members read, compliance writers (the roles with `findings.triage`) write. | migration `…120500` |
+| 19 | **Deleting any company with a published policy failed.** The policy-version guard refused, with no exception for a company being deleted. | The guard uses the same exception as the privacy registers: a platform admin deleting a suspended company. | migration `…120600` |
+| 20 | **A deleted company's files were never deleted.** Supabase refuses SQL deletes on storage, and the error was swallowed, so files stayed in every bucket. | New edge function **`platform-purge-files`**: removes `<org>/…` from all four buckets through the Storage API. Platform admins only, and only for a company whose deletion is in `platform_audit_log`. The console calls it after the deletion, and says so if it fails. | `supabase/functions/platform-purge-files/`<br>`hooks/usePlatform.js`<br>`config.toml` |
+| 21 | **Breach-notification copies were readable by every member,** viewers included, and deletable by their uploader. They were kept in the evidence-library folder, but they contain personal data, and PDPL Art. 24(3) requires keeping them. | Stored in `<org>/privacy/breaches/`. Only privacy readers (compliance writers, auditors) can open them; no client can delete them. | migration `…120700`<br>`lib/policies.js`<br>`privacy/BreachPages.jsx` |
+| 22 | **"Waiting on you" details stayed English in Arabic** ("Version 3", "SDAIA due in 5 h", "Critical · exception"). | `src/lib/workDetail.js` translates the known shapes and keeps the numbers. Checked by `npm run test:work-detail`, which is part of `npm run check`. | `lib/workDetail.js`<br>3 pages<br>`ar.json` |
+| 23 | **Google Fonts were blocked by the CSP,** so production fell back to system fonts. | Self-hosted: `src/styles/fonts.css`. It reuses the PDF report fonts, plus IBM Plex Mono (OFL licence saved next to them). No request leaves for Google. | `styles/fonts.css`<br>`index.html`<br>`assets/fonts/` |
+| 24 | **Misspelled `piggybakcsOn`** (bug register B6), with a two-spelling workaround. | Renamed `piggybacksOn` everywhere; workaround removed. | `lib/constants.js`<br>`lib/findings.js`<br>2 settings files |
+| 25 | **Leftover `SentrixLogo.jsx`.** | Deleted; it was not used anywhere. | — |
+
 ---
 
 ## 5. Decisions taken (4 Dec)
@@ -167,10 +180,10 @@ The merge also brings in `pdf-lib` and `fflate`, so run **`npm install`** after 
 | **Database behaviour tests.**<br>A throwaway Supabase Postgres 17 container (pgvector 0.8.2), with stubs of the tables these migrations touch. | **Before the migrations:** 6 of 6 membership/workspace/settings holes reproduced.<br>**After:** 26 of 26 pass. That includes all 6 holes closed, document identity per control, and vector search callable as a signed-in user.<br>**All 16 approval rules pass:**<br>• who may approve, and four eyes<br>• pending and superseded items<br>• older and disputed checks<br>• not-relevant verdicts and not-applicable requirements<br>• suspended workspace<br>• failing measurement: "compliant" refused, "partial" allowed<br>• review date from "valid until"<br>• evidence record and audit<br>• no call without signing in<br>• OCR allowed as a reading method |
 | **Migration idempotency** | Each migration applied twice with no error. |
 | **Bug caught by testing** | `ALTER FUNCTION … SET hnsw.iterative_scan` is refused for `postgres` until pgvector is loaded in the session. **It would have failed on Tokyo.** Fixed. |
-| `npm run check` | 61 gate tests pass; RTL check passes. |
-| `npm run check:i18n` | 100% (4,184 / 4,184). |
+| `npm run check` | 61 gate tests and 10 work-detail checks pass; RTL check passes. |
+| `npm run check:i18n` | 100% (4,185 / 4,185). |
 | `npm run build` | App and console build. |
-| `deno check` (Deno 2.5.6) | All 13 edge functions pass. |
+| `deno check` (Deno 2.5.6) | All 14 edge functions pass. |
 | `pytest` (ai-service) | 29 passed, including OCR of a scanned page and the invented-citation tests. |
 
 **Not verified:**
@@ -178,7 +191,19 @@ The merge also brings in `pdf-lib` and `fflate`, so run **`npm install`** after 
 - **Live:** the Approve status action has not been clicked in a running app; the database function behind it is fully tested.
 - **A real Jira webhook:** `exp` is now required.
 - **A real OCR run:** Tesseract inside the Docker image; the test replaces it.
-- **The two-tenant isolation test** (project description §12).
+- **The Approve status action and breach upload in a running app:** the database rules behind both are tested.
+
+**Two-tenant isolation test (project description §12), now run.** On the full local schema, inside a rolled-back transaction, workspace A's owner tried workspace B's data:
+- **Tables:** in **all 102 tables with `org_id`**, A could not read, insert, update or delete any of B's rows.
+- **Storage:** B's files were invisible, and A could not write into B's folder.
+- **Functions:** all 30 that take a workspace ID refused, returned nothing, or returned "not a member".
+
+**Company deletion, run end to end** through the API, Auth and Storage:
+- **Rows:** every row of the company is gone.
+- **Files:** the purge removed all of the company's files, including those in subfolders.
+- **Refusals:** the purge is refused while the company exists, and for anyone who is not a platform admin.
+
+**Found and fixed:** a user who had acted in the platform console could never be deleted. The `on delete set null` on `platform_audit_log.actor_id` is an update, and the append-only log refused it. Migration `…120800` drops that foreign key, so the log rows stay unchanged and keep the actor's ID and email. Tested locally: the delete failed before the migration and works after it, and the migration runs twice without error.
 
 ---
 
@@ -196,8 +221,8 @@ git commit -m "feat: one AI evidence system; audit fixes 4 Dec"
 
 **Deploy order:**
 1. **Hafeez reviews Section 3.**
-2. **Apply the three migrations through the Supabase MCP, in order:** `…120200`, `…120300`, `…120400`. Rename each file to the version the MCP applied. **Never `db push`.**
-3. **Redeploy all edge functions.** All of them use `_shared/auth.ts`. There is no `evidence-review` function to deploy any more.
+2. **Apply the six migrations through the Supabase MCP, in order:** `…120200` to `…120700`. Rename each file to the version the MCP applied. **Never `db push`.**
+3. **Redeploy all edge functions, including the new `platform-purge-files`.** All of them use `_shared/auth.ts`. There is no `evidence-review` function to deploy any more.
 4. `npm install`, `npm run check`, `npm run deploy`.
 5. **After deploy:**
    - Send one test Jira webhook.

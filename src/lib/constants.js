@@ -56,7 +56,7 @@ export const CONNECTORS = [
     logoText: 'M',
     // M365 uses the same Entra OAuth — no separate OAuth flow needed.
     // It piggybacks on the existing Entra connector token.
-    piggybakcsOn: 'entra',
+    piggybacksOn: 'entra',
     permissions: ['Detect email forwarding to external addresses', 'Find SharePoint sites with external sharing', 'Flag stale guest accounts', 'Map findings to NCA ECC 2-7-2, 2-4-2, 2-2-3-3, 2-2-3-5 and SDAIA PDPL'],
   },
   {
@@ -69,7 +69,7 @@ export const CONNECTORS = [
     category: 'Identity & Productivity',
     logoColor: '#00B4D8',
     logoText: 'D',
-    piggybakcsOn: 'entra',
+    piggybacksOn: 'entra',
     permissions: [
       'Pull Microsoft Secure Score and control gaps',
       'Read Defender XDR alerts (endpoint, identity, email, cloud apps)',
@@ -87,7 +87,7 @@ export const CONNECTORS = [
     category: 'Identity & Productivity',
     logoColor: '#038387',
     logoText: 'SP',
-    piggybakcsOn: 'entra',
+    piggybacksOn: 'entra',
     permissions: [
       'Read tenant sharing settings (SharePointTenantSettings.Read.All)',
       'Read sites, libraries and sharing permissions (Sites.Read.All)',

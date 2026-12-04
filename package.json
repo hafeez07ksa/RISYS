@@ -16,9 +16,10 @@
     "deploy": "npm run deploy:app && npm run deploy:console",
     "lint": "eslint src --ext .js,.jsx",
     "test:gate": "node --import ./tools/alias-loader.mjs tools/gate-check.mjs",
+    "test:work-detail": "node --import ./tools/alias-loader.mjs tools/work-detail-check.mjs",
     "check:rtl": "node tools/check-logical-css.mjs",
     "check:i18n": "node tools/i18n-coverage.mjs",
-    "check": "npm run check:rtl && npm run test:gate"
+    "check": "npm run check:rtl && npm run test:gate && npm run test:work-detail"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",

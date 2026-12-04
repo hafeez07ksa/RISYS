@@ -36,7 +36,7 @@ export function ConnectorCard({ connector }) {
   const [showConnect, setShowConnect] = useState(false)
 
   // M365 piggybacks on Entra — it's "connected" when Entra is connected
-  const piggybackId   = connector.piggybakcsOn
+  const piggybackId   = connector.piggybacksOn
   const connected     = piggybackId ? isConnected(piggybackId) : isConnected(connector.id)
   const settingsRoute = SETTINGS_ROUTES[connector.id]
   const comingSoon    = COMING_SOON[connector.id]

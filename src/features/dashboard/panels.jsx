@@ -7,7 +7,7 @@ import {
   FileText, Radar, FileCheck2, ScrollText, ShieldOff, FileSearch, BookOpenCheck, LockKeyhole,
   Megaphone, MessageCircleQuestion, Gauge, Scale,
 } from 'lucide-react'
-import { WORK_KINDS } from '@/hooks/useMyWork'
+import { WORK_KINDS, workDetail } from '@/hooks/useMyWork'
 import { tx, appLocale } from '@/lib/i18n'
 import { BAND_ORDER, bandMeta, bandFor } from '@/lib/matrix'
 import { AUDIT_TYPES, labelOf } from '@/hooks/useAudits'
@@ -379,7 +379,7 @@ export function MyWorkPanel({ work }) {
                 <span className="db-list-main">
                   <span className="db-list-title">{i.ref ? `${i.ref} · ` : ''}{i.title}</span>
                   <span className="db-list-meta">
-                    {tx(WORK_KINDS[i.kind]?.label || i.kind)}{i.detail ? ` · ${tx(i.detail)}` : ''}
+                    {tx(WORK_KINDS[i.kind]?.label || i.kind)}{i.detail ? ` · ${workDetail(i.detail)}` : ''}
                   </span>
                 </span>
                 <span className={`db-due tnum${late ? ' is-late' : ''}`}>

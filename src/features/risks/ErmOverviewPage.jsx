@@ -8,7 +8,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/hooks/useAuth'
 import { usePermissions } from '@/hooks/usePermissions'
 import { usePeople } from '@/hooks/usePeople'
-import { useMyWork, WORK_KINDS } from '@/hooks/useMyWork'
+import { useMyWork, WORK_KINDS, workDetail } from '@/hooks/useMyWork'
 import { useRiskMatrix } from '@/hooks/useRiskGate'
 import { useErmOverview } from '@/hooks/useErm'
 import { buildRiskModel, currentScore } from '@/features/dashboard/useDashboardData'
@@ -169,7 +169,7 @@ export function ErmOverviewPage() {
                   {ermWork.map((i) => (
                     <tr key={`${i.kind}:${i.item_id}`} className="row-hover" style={{ cursor: 'pointer' }} onClick={() => navigate(i.href)}>
                       <Td style={{ width: 220, color: 'var(--text-3)' }}>{tx(WORK_KINDS[i.kind]?.label)}</Td>
-                      <Td style={{ color: 'var(--text)' }}>{i.ref} · {i.title}{i.detail ? <span style={{ color: 'var(--text-3)' }}> · {tx(i.detail)}</span> : null}</Td>
+                      <Td style={{ color: 'var(--text)' }}>{i.ref} · {i.title}{i.detail ? <span style={{ color: 'var(--text-3)' }}> · {workDetail(i.detail)}</span> : null}</Td>
                       <Td align="right">{i.due_on ? <DueClock date={i.due_on} /> : ''}</Td>
                     </tr>
                   ))}

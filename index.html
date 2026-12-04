@@ -17,16 +17,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-    <!-- IBM Plex, not DM Sans. The token layer points --font-sans, --font-mono
-         and --font-arabic at Plex; this file used to request DM Sans, so all
-         three fell through to system fallbacks and the mono column landed on
-         Consolas. DM Serif Display stays — it is --font-display, the wordmark. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=DM+Serif+Display&display=swap"
-    />
+    <!-- Fonts (IBM Plex, DM Serif Display) are self-hosted: see src/styles/fonts.css. -->
   </head>
   <body>
     <div id="root"></div>

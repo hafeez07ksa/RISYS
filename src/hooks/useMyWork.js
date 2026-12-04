@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from './useAuth'
+export { workDetail } from '@/lib/workDetail'
 
 /* ── What is waiting on me ────────────────────────────────────────────────────
  *

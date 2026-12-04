@@ -3469,7 +3469,6 @@
  "Sending...": "جارٍ الإرسال...",
  "Sensitive data": "بيانات حساسة",
  "Sent": "أُرسل",
- "Sentrix": "Sentrix",
  "Separate the entries in each list with commas.": "افصل العناصر في كل قائمة بفواصل.",
  "Separate with commas or new lines.": "افصل بينها بفواصل أو أسطر جديدة.",
  "Separate with commas, e.g. names, national ID numbers, salaries.": "افصل بفواصل، مثل: الأسماء، أرقام الهوية الوطنية، الرواتب.",
@@ -4884,5 +4883,11 @@
  "As the second reviewer, you can set this requirement’s compliance status from this check:": "بصفتك المراجِع الثاني، يمكنك تعيين حالة امتثال هذا المتطلب من هذا الفحص:",
  "Set the compliance status to": "تعيين حالة الامتثال إلى",
  "Approve status": "اعتماد الحالة",
- "Scanned PDF (OCR)": "ملف PDF ممسوح ضوئياً (تعرّف ضوئي)"
+ "Scanned PDF (OCR)": "ملف PDF ممسوح ضوئياً (تعرّف ضوئي)",
+ "Version {{n}}": "النسخة {{n}}",
+ "SDAIA due in {{n}} h": "موعد إبلاغ سدايا خلال {{n}} ساعة",
+ "Low risk": "خطر منخفض",
+ "Medium risk": "خطر متوسط",
+ "High risk": "خطر مرتفع",
+ "Critical risk": "خطر حرج"
 }
