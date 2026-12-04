@@ -5,9 +5,9 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { useConnectors } from '@/hooks/useConnectors'
 import { useRiskMatrix } from '@/hooks/useRiskGate'
 import {
-  PRIMARY_FRAMEWORK_ID, getFramework,
-  useFrameworkRequirements, useComplianceStatuses, useFrameworkMappings,
-  useRequirementAutomation, useReviewSchedule, summariseReviews,
+  PRIMARY_FRAMEWORK_ID, CCC_FRAMEWORK_ID, PDPL_FRAMEWORK_ID, getFramework, hasCccProfile, hasPdplProfile,
+  useFrameworkRequirements, useScopedRequirements, useComplianceStatuses, useFrameworkMappings,
+  useRequirementAutomation, useReviewSchedule, usePolicyReviewSchedule, summariseReviews,
   computeFrameworkScore,
 } from '@/hooks/useCompliance'
 import { aggregateFindings } from '@/lib/findings'
@@ -18,6 +18,7 @@ import { isReviewOverdue, normalizeWorkflowState } from '@/lib/risks'
 import { bandForScore, BAND_ORDER } from '@/lib/matrix'
 import { ACTIVE_FINDING } from '@/hooks/useAudits'
 import { localISO } from '@/lib/manualCompliance'
+import { useMyWork } from '@/hooks/useMyWork'
 
 /* ── Dashboard data ───────────────────────────────────────────────────────────
  *
@@ -30,6 +31,8 @@ import { localISO } from '@/lib/manualCompliance'
  *   findings        aggregateFindings — the Findings page
  *   incident SLA    getSLAStatus — the Incidents page
  *   reviews         v_review_schedule — the Review calendar
+ *   policy reviews  v_policy_review_schedule — the Review calendar, Policies tab
+ *   waiting on you  my_work() — the same rules the RPCs enforce
  *
  * Nothing here is estimated or invented. Where a source cannot be read (the
  * role may not see it, or no connector is linked) the panel says so instead
@@ -37,6 +40,8 @@ import { localISO } from '@/lib/manualCompliance'
  * -------------------------------------------------------------------------- */
 
 const ECC = getFramework(PRIMARY_FRAMEWORK_ID)
+const CCC = getFramework(CCC_FRAMEWORK_ID)
+const PDPL = getFramework(PDPL_FRAMEWORK_ID)
 const DAY = 86400000
 
 /** The score a risk carries now: residual once scored, inherent until then. */
@@ -74,7 +79,25 @@ export function useDashboardData() {
     maps: useFrameworkMappings(ECC.id),
     auto: useRequirementAutomation(ECC.id),
   }
+  // NCA CCC, only once the workspace has a CCC scope — scoped exactly as on its Compliance page.
+  const cccId = hasCccProfile(organization) ? CCC.id : null
+  const ccc = {
+    reqs: useScopedRequirements(cccId),
+    statuses: useComplianceStatuses(cccId),
+    maps: useFrameworkMappings(cccId),
+    auto: useRequirementAutomation(cccId),
+  }
+  // SDAIA PDPL, only once the workspace has a PDPL scope.
+  const pdplId = hasPdplProfile(organization) ? PDPL.id : null
+  const pdpl = {
+    reqs: useScopedRequirements(pdplId),
+    statuses: useComplianceStatuses(pdplId),
+    maps: useFrameworkMappings(pdplId),
+    auto: useRequirementAutomation(pdplId),
+  }
   const reviews = useReviewSchedule()
+  const policyReviewRows = usePolicyReviewSchedule()
+  const work = useMyWork()
 
   const connectedIds = useMemo(
     () => connections.filter(c => c.status === 'active').map(c => c.connector_id),
@@ -147,9 +170,10 @@ export function useDashboardData() {
     await Promise.all([
       load(), loadFindings(),
       ecc.statuses.refetch(), ecc.maps.refetch(), ecc.auto.refetch(), reviews.refetch(),
+      policyReviewRows.refetch(), work.refetch(),
     ])
     setRefreshing(false)
-  }, [load, loadFindings, ecc.statuses.refetch, ecc.maps.refetch, ecc.auto.refetch, reviews.refetch])
+  }, [load, loadFindings, ecc.statuses.refetch, ecc.maps.refetch, ecc.auto.refetch, reviews.refetch, policyReviewRows.refetch, work.refetch])
 
   const model = useMemo(
     () => buildModel({ raw, findings, matrix, connectedIds, userId: user?.id, canReadFindings }),
@@ -162,7 +186,21 @@ export function useDashboardData() {
     [ecc.reqs.requirements, ecc.statuses.statuses, ecc.maps.mappings, ecc.maps.controls, ecc.auto.automation],
   )
 
+  const pdplScore = useMemo(
+    () => (pdplId && pdpl.reqs.requirements.length
+      ? computeFrameworkScore(pdpl.reqs.requirements, pdpl.statuses.statuses, pdpl.maps.mappings, pdpl.maps.controls, PDPL, pdpl.auto.automation)
+      : null),
+    [pdplId, pdpl.reqs.requirements, pdpl.statuses.statuses, pdpl.maps.mappings, pdpl.maps.controls, pdpl.auto.automation],
+  )
+  const cccScore = useMemo(
+    () => (cccId && ccc.reqs.requirements.length
+      ? computeFrameworkScore(ccc.reqs.requirements, ccc.statuses.statuses, ccc.maps.mappings, ccc.maps.controls, CCC, ccc.auto.automation)
+      : null),
+    [cccId, ccc.reqs.requirements, ccc.statuses.statuses, ccc.maps.mappings, ccc.maps.controls, ccc.auto.automation],
+  )
+
   const reviewSummary = useMemo(() => summariseReviews(reviews.rows), [reviews.rows])
+  const policyReviewSummary = useMemo(() => summariseReviews(policyReviewRows.rows), [policyReviewRows.rows])
 
   return {
     loading: loading || !raw,
@@ -172,7 +210,11 @@ export function useDashboardData() {
     updatedAt,
     model,
     ecc: eccModel,
+    ccc: cccScore,
+    pdpl: pdplScore,
     reviews: reviewSummary,
+    policyReviews: policyReviewSummary,
+    work,
     matrix,
     perms,
   }
@@ -180,13 +222,14 @@ export function useDashboardData() {
 
 // ── Pure derivations (exported so they can be exercised without a database) ──
 
-export function buildModel({ raw, findings, matrix, connectedIds = [], userId, canReadFindings }) {
-  if (!raw) return null
-  const now = new Date()
+/**
+ * Bands, tolerance and areas for a list of risks: the register's own reading.
+ * Shared by the GRC overview and the Risk Management overview so the two can
+ * never disagree.
+ */
+export function buildRiskModel(risks, matrix, now = new Date()) {
   const since30 = new Date(now.getTime() - 30 * DAY)
-
-  // Risks
-  const openRisks = raw.risks.filter(r => normalizeWorkflowState(r.workflow_state) !== 'closed')
+  const openRisks = risks.filter(r => normalizeWorkflowState(r.workflow_state) !== 'closed')
   const band = r => bandForScore(currentScore(r), matrix)
   const inherentBand = r => bandForScore(r.inherent_score || r.risk_score || 0, matrix)
   const bands = Object.fromEntries(BAND_ORDER.map(b => [b, 0]))
@@ -200,7 +243,7 @@ export function buildModel({ raw, findings, matrix, connectedIds = [], userId, c
   }
   const outside = openRisks.filter(r => r.tolerance_status === 'breached').length
   const within = openRisks.filter(r => r.tolerance_status === 'within').length
-  const newRisks30 = raw.risks.filter(r => r.created_at && new Date(r.created_at) >= since30).length
+  const newRisks30 = risks.filter(r => r.created_at && new Date(r.created_at) >= since30).length
 
   // Risk areas: one row per category, ranked by the worst band then count.
   const areaMap = {}
@@ -214,6 +257,17 @@ export function buildModel({ raw, findings, matrix, connectedIds = [], userId, c
   }
   const areas = Object.values(areaMap).sort((x, y) =>
     (BAND_ORDER.indexOf(y.worst) - BAND_ORDER.indexOf(x.worst)) || (y.count - x.count))
+
+  return { all: risks, open: openRisks, bands, inherentBands, unscored, outside, within, newRisks30, areas }
+}
+
+export function buildModel({ raw, findings, matrix, connectedIds = [], userId, canReadFindings }) {
+  if (!raw) return null
+  const now = new Date()
+
+  // Risks
+  const riskModel = buildRiskModel(raw.risks, matrix, now)
+  const { open: openRisks, bands, inherentBands, unscored, outside, within, newRisks30, areas } = riskModel
 
   // Incidents
   const openIncidents = raw.incidents.filter(isOpenIncident)

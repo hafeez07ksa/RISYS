@@ -44,6 +44,8 @@ verify_jwt = true
 [functions.evidence-review]
 verify_jwt = true
 
-# AI gateway: document versions (ingest) and the document assistant (ask). Role checks in code.
+# Ask RISYS (AI phase 0). Called from the browser with the session JWT;
+# the function also checks org membership, ai_settings and the daily limit.
+# Also document versions (ingest) and the document assistant (ask); role checks in code.
 [functions.ai-gateway]
 verify_jwt = true

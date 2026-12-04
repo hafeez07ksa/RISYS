@@ -10,7 +10,7 @@ import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { BackLink } from '@/components/ui/BackLink'
 import {
   getFramework, STATUS_CONFIG, STATUS_OPTIONS,
-  useFrameworkRequirements, useComplianceStatuses, useFrameworkMappings,
+  useScopedRequirements, useComplianceStatuses, useFrameworkMappings,
   useRequirementAutomation, useRequirementFindings, hasFindingsWarning,
   computeEffectiveStatus, isSubControl,
   isAutomated, hasAutomatedResult, isOverridingEvidence,
@@ -19,10 +19,21 @@ import { ControlMapper } from './ComplianceFrameworkPage'
 import { EvidenceCompliancePanel } from './EvidenceCompliancePanel'
 import { AiEvidenceReviewPanel } from './AiEvidenceReviewPanel'
 import { DocumentVersionsPanel } from './DocumentVersionsPanel'
-import { AUTOMATION_META, automationClassFor, mainControlId } from '@/data/eccAutomation'
-import { evidenceRequirementFor } from '@/data/eccEvidenceRequirements'
 import { buildReviewContext } from '@/lib/evidenceReview'
+import { LibraryEvidencePanel } from './LibraryEvidencePanel'
+import { AUTOMATION_META } from '@/data/eccAutomation'
+import {
+  automationClassForFramework, mainIdForFramework, evidenceRequirementForFramework, hasAutomationClasses,
+} from '@/data/frameworkAutomation'
+import { CCC_EXTENDS_ECC, CCC_LEVELS, cccRoleOf } from '@/data/cccAutomation'
+import {
+  PDPL_LAW_REFS, PDPL_ALSO_SERVES_ECC, PDPL_CONDITION_LABELS, pdplConditionFor, pdplLabel, printedSubId,
+} from '@/data/pdplAutomation'
+import { ApplicabilityChip } from './ComplianceFrameworkPage'
 import { tx, appLocale } from '@/lib/i18n'
+import { useRequirementRisks } from '@/hooks/useRiskRequirements'
+import { bandFor, bandMeta } from '@/lib/matrix'
+import { ShieldAlert as RiskIcon } from 'lucide-react'
 
 const GUIDE_SECTIONS = [
   { key: 'plain',     label: tx('In plain terms') },
@@ -151,9 +162,9 @@ function SubHead({ children }) {
   )
 }
 
-function BulletList({ items }) {
+function BulletList({ items, dir }) {
   return (
-    <ul style={{ display: 'flex', flexDirection: 'column', gap: 8, listStyle: 'none', padding: 0, margin: 0 }}>
+    <ul dir={dir} style={{ display: 'flex', flexDirection: 'column', gap: 8, listStyle: 'none', padding: 0, margin: 0 }}>
       {items.map((b, i) => (
         <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', paddingInlineStart: b.level * 20 }}>
           <span style={{
@@ -234,11 +245,28 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
   // The compliance writer tier — what the compliance_statuses, compliance_evidence and mapping policies allow.
   const canManage = perms.isComplianceWriter
 
-  const { requirements, loading: reqLoading } = useFrameworkRequirements(frameworkId)
+  const {
+    requirements: scopedRequirements, allRequirements, loading: reqLoading, profile: scopeProfile, profileKind,
+  } = useScopedRequirements(frameworkId)
+  const isCcc = frameworkId === 'NCA CCC'
+  const isPdpl = frameworkId === 'SDAIA PDPL'
+  const cccScope = profileKind === 'ccc' ? scopeProfile : null
+  const pdplScope = profileKind === 'pdpl' ? scopeProfile : null
+  // CCC rows carry _applicability for the workspace's role and level; a CCC id
+  // outside that role still opens (from a link or search) but says so. PDPL
+  // rows carry it for the workspace's PDPL scope; reference articles open too.
+  const requirements = (isCcc && cccScope) || (isPdpl && pdplScope) ? scopedRequirements : allRequirements
   const { statuses, setStatus, refetch: refetchStatuses } = useComplianceStatuses(frameworkId)
   const { controls, mappingsFor, controlsFor, linkControl, unlinkControl } = useFrameworkMappings(frameworkId)
   const { automation } = useRequirementAutomation(frameworkId)
   const { findings: reqFindings } = useRequirementFindings(frameworkId)
+  // Risks linked to this requirement or one of its subcontrols, in any state.
+  const { risks: reqRisks } = useRequirementRisks(frameworkId, requirementId)
+
+  // CCC builds on ECC: show where the ECC controls it extends stand, and on
+  // an ECC control, the CCC controls in this workspace's scope that extend it.
+  const { statuses: eccStatuses } = useComplianceStatuses(isCcc || isPdpl ? 'NCA ECC' : null)
+  const { automation: eccAutomation } = useRequirementAutomation(isCcc || isPdpl ? 'NCA ECC' : null)
 
   const [guidance, setGuidance] = useState(null)
   const [guidanceError, setGuidanceError] = useState(false)
@@ -250,11 +278,15 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
   // Bundled reference content — loaded on demand, never per tenant.
   useEffect(() => {
     let cancelled = false
-    import('@/data/eccGuidance.json')
+    setGuidance(null); setGuidanceError(false)
+    const load = frameworkId === 'NCA CCC' ? import('@/data/cccGuidance.json')
+      : frameworkId === 'SDAIA PDPL' ? import('@/data/pdplGuidance.json')
+      : import('@/data/eccGuidance.json')
+    load
       .then(m => { if (!cancelled) setGuidance(m.default ?? m) })
       .catch(() => { if (!cancelled) setGuidanceError(true) })
     return () => { cancelled = true }
-  }, [])
+  }, [frameworkId])
 
   // The implementation guide covers every ECC main control; subcontrols read their parent's entry.
   useEffect(() => {
@@ -269,10 +301,17 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
   const idKey   = fw?.requirementKey || 'control_id'
   const textKey = fw?.textKey || 'control_text'
 
-  const req = useMemo(
+  const scopedReq = useMemo(
     () => requirements.find(r => r[idKey] === requirementId),
     [requirements, requirementId, idKey]
   )
+  const req = scopedReq || allRequirements.find(r => r[idKey] === requirementId)
+  const outOfCccScope = isCcc && !!req && (!cccScope || !scopedReq)
+  // PDPL: a reference article (definitions, the regulator, the Law text the
+  // Regulations implement), or a requirement while PDPL is not in scope.
+  const pdplReference = isPdpl && !!req && !req.is_requirement
+  const outOfPdplScope = isPdpl && !!req && req.is_requirement && !pdplScope
+  const applicability = scopedReq?._applicability || null
 
   const children = useMemo(
     () => requirements
@@ -294,13 +333,34 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
 
   const node = guidance?.controls?.[requirementId]
   // Same source as the list filter, covering all 108 main controls (the guidance file carried 20).
-  const cls = fw?.id === 'NCA ECC' ? AUTOMATION_META[automationClassFor(requirementId)] ?? null : null
+  const cls = AUTOMATION_META[automationClassForFramework(fw?.id, requirementId)] ?? null
 
   const isEcc = fw?.id === 'NCA ECC'
+  const classified = hasAutomationClasses(fw?.id)
   const isSub = isSubControl(req || {})
-  const evidence = isEcc && !isSub ? evidenceRequirementFor(requirementId, { measured: hasAutomatedResult(auto) }) : null
-  const evidenceParent = isEcc && isSub && automationClassFor(requirementId) ? mainControlId(requirementId) : null
-  const guideEntry = isEcc ? implGuide?.controls?.[mainControlId(requirementId)] : null
+  const mainId = mainIdForFramework(fw?.id, requirementId)
+  // CCC: no evidence form outside the workspace's scope, or where the level makes the control not applicable.
+  const evidenceAllowed = isCcc ? (!outOfCccScope && applicability !== 'not_applicable')
+    : isPdpl ? (!!scopedReq && applicability !== 'not_applicable')
+    : true
+  const evidence = classified && !isSub && evidenceAllowed
+    ? evidenceRequirementForFramework(fw?.id, requirementId, { measured: hasAutomatedResult(auto), level: cccScope?.level })
+    : null
+  const evidenceParent = classified && isSub && automationClassForFramework(fw?.id, requirementId) ? mainId : null
+  const guideEntry = isEcc ? implGuide?.controls?.[mainId] : null
+
+  // ECC controls a CCC main control extends ("In addition to ECC 2-2-3 …")
+  const extendsEcc = isCcc && !isSub ? (req?.ecc_refs?.length ? req.ecc_refs : CCC_EXTENDS_ECC[requirementId] || []) : []
+  // PDPL: the Law articles this requirement implements, and the ECC controls its evidence also serves
+  const pdplLawRefs = isPdpl && !isSub ? (req?.law_refs?.length ? req.law_refs : PDPL_LAW_REFS[requirementId] || []) : []
+  const pdplAlsoServes = isPdpl && !isSub ? PDPL_ALSO_SERVES_ECC[requirementId] || [] : []
+  const pdplCondition = isPdpl ? pdplConditionFor(requirementId) : null
+  // CCC controls in scope that extend this ECC control
+  const extendedByCcc = isEcc && cccScope
+    ? Object.entries(CCC_EXTENDS_ECC)
+        .filter(([cid, refs]) => refs.includes(requirementId) && cccScope.roles.includes(cccRoleOf(cid)))
+        .map(([cid]) => cid)
+    : []
   // A semi-automated control cannot be complied over a failing measurement.
   const measuredBlocker = evidence?.mode === 'semi' && hasAutomatedResult(auto)
     && ['not_compliant', 'partial'].includes(auto.automated_status)
@@ -405,6 +465,22 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                 }}>{cls.label}</span>
               )}
 
+              {isCcc && req.role && (
+                <span title={req.role === 'CSP' ? tx('Cloud service provider control') : tx('Cloud service tenant control')} style={{
+                  fontSize: 'var(--t-micro)', padding: '2px 8px', borderRadius: 'var(--r-full)', fontWeight: 600,
+                  color: '#6d28d9', background: '#f5f3ff', border: '1px solid #ddd6fe',
+                }}>{req.role === 'CSP' ? tx('Provider (CSP)') : tx('Tenant (CST)')}</span>
+              )}
+
+              <ApplicabilityChip value={applicability} frameworkId={frameworkId} />
+
+              {isPdpl && req.regulation_part && (
+                <span style={{
+                  fontSize: 'var(--t-micro)', padding: '2px 8px', borderRadius: 'var(--r-full)', fontWeight: 600,
+                  color: '#166534', background: '#f0fdf4', border: '1px solid #bbf7d0',
+                }}>{tx(req.regulation_part)}</span>
+              )}
+
               {isSubControl(req) && (
                 <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>{tx('Subcontrol of')} <span className="mono">{parentId}</span>
                 </span>
@@ -473,7 +549,7 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                               fontSize: 'var(--t-sm)', color: 'var(--crimson)', flexShrink: 0,
                               minWidth: 52, paddingTop: 1, fontWeight: 500,
                             }}>
-                              {String(sid).replace(/-/g, '.')}
+                              {printedSubId(sid)}
                             </span>
                             <span style={{ fontSize: 13.5, lineHeight: 1.65, color: 'var(--text-2)', flex: 1 }}>
                               {sub[textKey]}
@@ -494,6 +570,151 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                 )}
               </div>
             </Source>
+
+            {outOfCccScope && (
+              <Panel style={{ marginBottom: 30, background: 'var(--surface)' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <Info size={14} style={{ color: 'var(--taupe)', flexShrink: 0, marginTop: 2 }} />
+                  <p style={{ fontSize: 'var(--t-body)', color: 'var(--text-2)', lineHeight: 1.7, margin: 0 }}>
+                    {cccScope
+                      ? (req.role === 'CSP'
+                          ? tx('This control applies to cloud service providers (CSP), which is outside your CCC scope.')
+                          : tx('This control applies to cloud service tenants (CST), which is outside your CCC scope.'))
+                      : tx('NCA CCC is not in scope for this workspace yet. A workspace administrator sets the CCC role and data level in Settings → Organization.')}
+                  </p>
+                </div>
+              </Panel>
+            )}
+
+            {(pdplReference || outOfPdplScope) && (
+              <Panel style={{ marginBottom: 30, background: 'var(--surface)' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <Info size={14} style={{ color: 'var(--taupe)', flexShrink: 0, marginTop: 2 }} />
+                  <p style={{ fontSize: 'var(--t-body)', color: 'var(--text-2)', lineHeight: 1.7, margin: 0 }}>
+                    {pdplReference
+                      ? (req.part === 'L'
+                          ? tx('Reference text. RISYS scores the Law through the Implementing Regulation and Transfer Regulation articles that implement it.')
+                          : tx('Reference text: definitions, scope or the duties of the Competent Authority. It puts no obligation on the Controller and is not scored.'))
+                      : tx('SDAIA PDPL is not in scope for this workspace yet. A workspace administrator sets the PDPL scope in Settings → Organization.')}
+                  </p>
+                </div>
+              </Panel>
+            )}
+
+            {isPdpl && pdplScope && applicability === 'not_applicable' && (
+              <Panel style={{ marginBottom: 30, background: 'var(--surface)' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <Info size={14} style={{ color: 'var(--taupe)', flexShrink: 0, marginTop: 2 }} />
+                  <p style={{ fontSize: 'var(--t-body)', color: 'var(--text-2)', lineHeight: 1.7, margin: 0 }}>
+                    {tx('{{condition}}. Your PDPL scope says it does not, so this article is not applicable and does not count towards the PDPL score. A workspace administrator can change the scope in Settings → Organization.',
+                      { condition: tx(PDPL_CONDITION_LABELS[pdplCondition] || 'Applies only in some cases') })}
+                  </p>
+                </div>
+              </Panel>
+            )}
+
+            {(pdplLawRefs.length > 0 || pdplAlsoServes.length > 0) && (
+              <Source
+                icon={Link2}
+                title={tx('Where it comes from')}
+                attribution={tx('The Law article this requirement implements, and the NCA ECC controls the same evidence serves.')}
+              >
+                <Panel>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {pdplLawRefs.map(lid => (
+                      <Link key={lid} to={`/app/compliance/${encodeURIComponent('SDAIA PDPL')}/${encodeURIComponent(lid)}`}
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+                        <span className="mono" style={{ fontSize: 'var(--t-sm)', color: 'var(--crimson)', fontWeight: 600, minWidth: 90 }}>
+                          {pdplLabel(lid)}
+                        </span>
+                        <span style={{ fontSize: 'var(--t-sm)', color: 'var(--text-2)' }}>{tx('Personal Data Protection Law')}</span>
+                        <ChevronRight size={12} className="rtl-flip" style={{ color: 'var(--taupe)', marginInlineStart: 'auto' }} />
+                      </Link>
+                    ))}
+                    {pdplAlsoServes.map(eid => {
+                      const st = computeEffectiveStatus(eccStatuses[eid]?.status, [], eccAutomation[eid])
+                      const sc = STATUS_CONFIG[st] || STATUS_CONFIG.not_started
+                      return (
+                        <Link key={eid} to={`/app/compliance/${encodeURIComponent('NCA ECC')}/${encodeURIComponent(eid)}`}
+                          style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+                          <span className="mono" style={{ fontSize: 'var(--t-sm)', color: 'var(--crimson)', fontWeight: 600, minWidth: 90 }}>
+                            ECC {eid}
+                          </span>
+                          <span style={{
+                            fontSize: 'var(--t-micro)', padding: '1px 7px', borderRadius: 'var(--r-full)', fontWeight: 600,
+                            color: sc.color, background: sc.bg, border: `1px solid ${sc.border}`,
+                          }}>{sc.label}</span>
+                          <ChevronRight size={12} className="rtl-flip" style={{ color: 'var(--taupe)', marginInlineStart: 'auto' }} />
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </Panel>
+              </Source>
+            )}
+
+            {isCcc && !outOfCccScope && applicability && applicability !== 'mandatory' && (
+              <Panel style={{ marginBottom: 30, background: 'var(--surface)' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <Info size={14} style={{ color: 'var(--taupe)', flexShrink: 0, marginTop: 2 }} />
+                  <p style={{ fontSize: 'var(--t-body)', color: 'var(--text-2)', lineHeight: 1.7, margin: 0 }}>
+                    {applicability === 'optional'
+                      ? tx('Optional at {{level}} (CCC Annex A). You can still evidence it; it does not count towards the CCC score.', { level: tx(CCC_LEVELS[cccScope.level].label) })
+                      : tx('Not applicable at {{level}} (CCC Annex A). It does not count towards the CCC score.', { level: tx(CCC_LEVELS[cccScope.level].label) })}
+                  </p>
+                </div>
+              </Panel>
+            )}
+
+            {extendsEcc.length > 0 && (
+              <Source
+                icon={Link2}
+                title={tx('Builds on ECC')}
+                attribution={tx('CCC adds these requirements to the ECC controls below; both must be met.')}
+              >
+                <Panel>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {extendsEcc.map(eid => {
+                      const st = computeEffectiveStatus(eccStatuses[eid]?.status, [], eccAutomation[eid])
+                      const sc = STATUS_CONFIG[st] || STATUS_CONFIG.not_started
+                      return (
+                        <Link key={eid} to={`/app/compliance/${encodeURIComponent('NCA ECC')}/${encodeURIComponent(eid)}`}
+                          style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+                          <span className="mono" style={{ fontSize: 'var(--t-sm)', color: 'var(--crimson)', fontWeight: 600, minWidth: 64 }}>
+                            ECC {eid}
+                          </span>
+                          <span style={{
+                            fontSize: 'var(--t-micro)', padding: '1px 7px', borderRadius: 'var(--r-full)', fontWeight: 600,
+                            color: sc.color, background: sc.bg, border: `1px solid ${sc.border}`,
+                          }}>{sc.label}</span>
+                          <ChevronRight size={12} className="rtl-flip" style={{ color: 'var(--taupe)', marginInlineStart: 'auto' }} />
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </Panel>
+              </Source>
+            )}
+
+            {extendedByCcc.length > 0 && (
+              <Panel style={{ marginBottom: 30, background: 'var(--surface)' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <Link2 size={14} style={{ color: 'var(--taupe)', flexShrink: 0, marginTop: 2 }} />
+                  <p style={{ fontSize: 'var(--t-body)', color: 'var(--text-2)', lineHeight: 1.7, margin: 0 }}>
+                    {tx('NCA CCC extends this control for your cloud services:')}{' '}
+                    {extendedByCcc.map((cid, i) => (
+                      <span key={cid}>
+                        {i > 0 && ', '}
+                        <Link to={`/app/compliance/${encodeURIComponent('NCA CCC')}/${encodeURIComponent(cid)}`}
+                          className="mono" style={{ color: 'var(--crimson)', fontSize: 'var(--t-sm)', fontWeight: 500 }}>
+                          {cid}
+                        </Link>
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              </Panel>
+            )}
 
             {evidence && (
               <EvidenceCompliancePanel
@@ -547,6 +768,9 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
               </Panel>
             )}
 
+            {/* Evidence-library items linked here, with RISYS's check verdict when AI is on */}
+            <LibraryEvidencePanel key={`lib:${frameworkId}:${requirementId}`} frameworkId={frameworkId} requirementId={requirementId} />
+
             {/* Guidance, by source, attributed */}
             {guidanceError && (
               <Panel style={{ marginBottom: 30 }}>
@@ -560,7 +784,8 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
 
             {guidance && ['nca_official', 'risys'].map(srcKey => {
               const sections = node?.[srcKey]
-              const src = guidance.sources[srcKey]
+              // CCC guidance comes from two NCA guides (tenant / provider); the node names which.
+              const src = guidance.sources[srcKey === 'nca_official' ? (node?.nca_source || srcKey) : srcKey]
               if (!sections || !src) return null
               const regulatory = src.authority === 'regulatory'
               return (
@@ -589,7 +814,7 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                         borderTop: i === 0 ? 'none' : '1px solid var(--border-3)',
                       }}>
                         <SubHead>{sec.label}</SubHead>
-                        <BulletList items={sec.items} />
+                        <BulletList items={sec.items} dir={sec.dir} />
                       </div>
                     ))}
                     {src.caveat && <Caveat>{src.caveat}</Caveat>}
@@ -624,7 +849,7 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                             background: 'none', border: 'none', padding: 0, cursor: 'pointer',
                             color: 'var(--crimson)', fontSize: 'var(--t-sm)', fontWeight: 500,
                           }}>
-                          {String(sid).replace(/-/g, '.')}
+                          {printedSubId(sid)}
                         </button>
                       </span>
                     ))}
@@ -636,7 +861,7 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
               <Source
                 icon={ClipboardList}
                 title={implGuide.source.label}
-                attribution={`${implGuide.source.publisher} · ${implGuide.source.version}${isSub ? ` · from main control ${mainControlId(requirementId)}` : ''}`}
+                attribution={`${implGuide.source.publisher} · ${implGuide.source.version}${isSub ? ` · from main control ${mainId}` : ''}`}
                 badge={
                   <span style={{
                     fontSize: 'var(--t-micro)', padding: '2px 8px', borderRadius: 'var(--r-full)',
@@ -732,7 +957,7 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
             </RailCard>
 
             {/* Open findings — evidence of gaps, shown beside the status, never folded into it */}
-            {isEcc && (
+            {classified && (
               <RailCard icon={ScanSearch} title={tx('Open findings')}>
                 {!openFindings?.open_count ? (
                   <RailEmpty>{tx(
@@ -854,6 +1079,34 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
               {statusRow?.updated_at && (
                 <p style={{ fontSize: 'var(--t-micro)', color: 'var(--text-3)', margin: '10px 0 0' }}>{tx('Set')} {new Date(statusRow.updated_at).toLocaleDateString(appLocale())}
                 </p>
+              )}
+            </RailCard>
+
+            {/* Risks that threaten this requirement */}
+            <RailCard icon={RiskIcon} title={`${tx('Risks')}${reqRisks.length ? ` · ${reqRisks.length}` : ''}`}>
+              {reqRisks.length === 0 ? (
+                <RailEmpty>{tx('No risk in the register is linked to this requirement.')}</RailEmpty>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {reqRisks.map(r => {
+                    const l = r.residual_likelihood || r.inherent_likelihood, i = r.residual_impact || r.inherent_impact
+                    const meta = bandMeta(bandFor(l, i))
+                    return (
+                      <Link key={r.id} to={`/app/risks/${r.id}`} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', textDecoration: 'none' }}>
+                        <span className="tnum" style={{
+                          minWidth: 26, textAlign: 'center', fontSize: 'var(--t-micro)', fontWeight: 700, padding: '2px 5px', borderRadius: 6,
+                          color: meta.color, background: meta.bg, border: `1px solid ${meta.border}`, flexShrink: 0,
+                        }}>{(l || 0) * (i || 0)}</span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: 'block', fontSize: 'var(--t-sm)', color: 'var(--text)', lineHeight: 1.4 }}>{r.title}</span>
+                          <span style={{ display: 'block', fontSize: 'var(--t-micro)', color: 'var(--text-3)', fontFamily: 'var(--font-mono)' }}>
+                            {r.risk_id}{r.via.some(v => v !== requirementId) ? ` · ${tx('via')} ${r.via.filter(v => v !== requirementId).join(', ')}` : ''}
+                          </span>
+                        </span>
+                      </Link>
+                    )
+                  })}
+                </div>
               )}
             </RailCard>
 

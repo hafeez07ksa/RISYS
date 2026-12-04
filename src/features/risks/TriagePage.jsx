@@ -5,7 +5,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useRisks, notify } from '@/hooks/useRisks'
 import { useFindingTriage } from '@/hooks/useTriage'
-import { findCandidates, CLOSE_REASON_CODES, draftRiskFromFinding, TRIAGE_DISPOSITIONS, closeReasonMeta } from '@/lib/triage'
+import { findCandidates, CLOSE_REASON_CODES, draftRiskFromFinding, TRIAGE_DISPOSITIONS, closeReasonMeta, requirementsFromFinding } from '@/lib/triage'
+import { saveRiskRequirements } from '@/hooks/useRiskRequirements'
 import { SEVERITY_CONFIG, findingDisplayTitle } from '@/lib/findings'
 import { logAudit, AUDIT } from '@/lib/audit'
 import { getWorkflowState } from '@/lib/risks'
@@ -90,6 +91,13 @@ export function TriagePage() {
       title: draft.title.trim(), likelihood: draft.likelihood, impact: draft.impact,
       userId: user?.id, orgId: organization.id,
     }))
+    // Link the finding's requirements, in every framework it names. A label
+    // naming something this workspace does not work against is skipped.
+    const refs = requirementsFromFinding(finding)
+    if (refs.length) {
+      try { await saveRiskRequirements(risk.id, refs) }
+      catch { /* the risk stands; requirements can be linked on its page */ }
+    }
     await logAudit(organization.id, AUDIT.FINDING_RISK, 'risk', risk.id, risk.title, {
       finding: finding.title, connector: finding.connectorId, subject: finding.subject?.name || null,
     })

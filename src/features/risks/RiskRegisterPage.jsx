@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Plus, Search, ShieldAlert, RefreshCw, LayoutGrid, List, Filter,
-  Download, Trash2, ChevronUp, ChevronDown, AlertTriangle, User, SlidersHorizontal, Sparkles,
+  Download, Trash2, ChevronUp, ChevronDown, AlertTriangle, User, SlidersHorizontal, Sparkles, Megaphone,
 } from 'lucide-react'
 import { Topbar } from '@/components/layout/Topbar'
 import { useAuth } from '@/hooks/useAuth'
@@ -24,6 +24,10 @@ import { InlineConfirm } from '@/components/ui/InlineConfirm'
 import { SelectField } from '@/components/ui/Combobox'
 import { tx, appLocale } from '@/lib/i18n'
 import { usePendingSuggestionCount } from '@/hooks/useRiskSuggestions'
+import { activeFrameworksFor } from '@/hooks/useCompliance'
+import { groupRefs, fwShort, fwOrder } from '@/lib/frameworkRefs'
+
+const listFrameworks = (ids) => ids.length < 2 ? (ids[0] || 'NCA ECC') : `${ids.slice(0, -1).join(', ')} ${tx('and')} ${ids[ids.length - 1]}`
 
 function RiskBadge({ score }) {
   const l = getRiskLevel(score)
@@ -72,6 +76,10 @@ const SORTS = {
 
 export function RiskRegisterPage() {
   const { organization, user } = useAuth()
+  // The frameworks this workspace works against: "NCA ECC, NCA CCC and SDAIA PDPL".
+  const activeIds = activeFrameworksFor(organization).map(f => f.id).sort((a, b) => fwOrder(a) - fwOrder(b))
+  const frameworkList = listFrameworks(activeIds)
+  const frameworkOptions = activeIds.map(id => ({ value: id, label: id }))
   const { members } = usePeople()
   // The heatmap must band cells the same way the gate does, or the grid
   // and the verdict disagree on screen.
@@ -82,6 +90,8 @@ export function RiskRegisterPage() {
   const [categoryFilter, setCategoryFilter] = useState('')
   const [workflowFilter, setWorkflowFilter] = useState('')
   const [treatmentFilter, setTreatmentFilter] = useState('')
+  // ?framework=NCA%20CCC (from the risk overview) opens the register filtered.
+  const [frameworkFilter, setFrameworkFilter] = useState(() => new URLSearchParams(window.location.search).get('framework') || '')
   const [quickFilter, setQuickFilter] = useState('') // '' | 'mine' | 'overdue' | 'pending_review' | 'breached' | 'sla' | 'band:<band>'
   // Lifecycle filter is applied client-side so the pipeline can keep
   // showing counts for every state while one is selected.
@@ -115,6 +125,8 @@ export function RiskRegisterPage() {
   const filtered = useMemo(() => {
     let list = [...risks]
     if (treatmentFilter) list = list.filter(r => r.treatment === treatmentFilter)
+    if (frameworkFilter === '__none') list = list.filter(r => !(r.risk_requirements || []).length)
+    else if (frameworkFilter) list = list.filter(r => (r.risk_requirements || []).some(q => q.framework === frameworkFilter))
     if (quickFilter === 'mine')           list = list.filter(r => r.owner_id === user?.id || r.reviewer_id === user?.id || r.approver_id === user?.id)
     if (quickFilter === 'overdue')        list = list.filter(isReviewOverdue)
     if (quickFilter === 'pending_review') list = list.filter(r => r.workflow_state === 'draft')
@@ -132,7 +144,7 @@ export function RiskRegisterPage() {
     list.sort(sorter)
     if (sortAsc) list.reverse()
     return list
-  }, [risks, treatmentFilter, quickFilter, stateFilter, matrix, sortKey, sortAsc, user?.id])
+  }, [risks, treatmentFilter, frameworkFilter, quickFilter, stateFilter, matrix, sortKey, sortAsc, user?.id])
 
   const counts = useMemo(() => ({
     total:    risks.length,
@@ -232,6 +244,12 @@ export function RiskRegisterPage() {
                 style={{ borderColor: '#e9dad7', color: 'var(--text-2)' }}>
                 <SlidersHorizontal size={13} /> {tx('Tolerances')}</button>
             )}
+            {!perms.isViewer && (
+              <button onClick={() => navigate('/app/risks/intake/new')} title={tx('Raise a risk for a risk manager to triage')}
+                className="flex items-center gap-1.5 text-xs px-2.5 py-2 rounded-md border transition-colors hover:bg-[#f6eeec]"
+                style={{ borderColor: '#e9dad7', color: 'var(--text-2)' }}>
+                <Megaphone size={13} /> {tx('Raise a risk')}</button>
+            )}
             {perms.canCreateRisk && <button onClick={() => navigate('/app/risks/new')}
               className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-md"
               style={{ background: '#5D0F0F', color: '#fff', border: 'none' }}>
@@ -254,7 +272,7 @@ export function RiskRegisterPage() {
                 {suggested === 1 ? tx('RISYS found 1 new risk in your connected systems') : tx('RISYS found {{n}} new risks in your connected systems', { n: suggested })}
               </span>
               <span style={{ display: 'block', fontSize: 12, color: '#cdbdb9', marginTop: 2 }}>
-                {tx('Already written, scored and mapped to NCA ECC. Review and approve them for the register.')}
+                {tx('Already written, scored and mapped to {{frameworks}}. Review and approve them for the register.', { frameworks: frameworkList })}
               </span>
             </span>
             <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{tx('Review')} →</span>
@@ -293,6 +311,7 @@ export function RiskRegisterPage() {
             { value: statusFilter, onChange: setStatusFilter, options: RISK_STATUSES, placeholder: tx('All statuses') },
             { value: categoryFilter, onChange: setCategoryFilter, options: RISK_CATEGORIES.map(c => ({ value: c, label: c })), placeholder: tx('All categories') },
             { value: treatmentFilter, onChange: setTreatmentFilter, options: RISK_TREATMENTS, placeholder: tx('All treatments') },
+            { value: frameworkFilter, onChange: setFrameworkFilter, options: [...frameworkOptions, { value: '__none', label: tx('Not linked to a framework') }], placeholder: tx('All frameworks') },
           ].map((f, i) => (
             <div key={i} className="relative">
               <SelectField value={f.value} onChange={e => f.onChange(e.target.value)}
@@ -395,6 +414,12 @@ export function RiskRegisterPage() {
                       <p className="text-xs font-medium truncate" style={{ color: '#292021' }}>{risk.title}</p>
                       <p className="text-[11px] truncate" style={{ color: '#97817d' }}>
                         {risk.category}{risk.subcategory ? ` · ${risk.subcategory}` : ''}{risk.business_unit ? ` — ${risk.business_unit}` : ''}
+                        {groupRefs(risk.risk_requirements).map(g => (
+                          <span key={g.framework} title={`${g.framework} ${g.ids.join(', ')}`} style={{
+                            marginInlineStart: 6, padding: '0 6px', borderRadius: 999, fontSize: 10, fontWeight: 600,
+                            color: '#5D0F0F', background: '#f6ebe8', border: '1px solid #ecd9d5',
+                          }}>{fwShort(g.framework)} {g.ids.length}</span>
+                        ))}
                       </p>
                     </div>
                     <ScoreTransition risk={risk} matrix={matrix} />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Activity, FileWarning } from 'lucide-react'
 import { bandFor, bandMeta } from '@/lib/matrix'
 import { tx } from '@/lib/i18n'
+import { fwShort, compareIds } from '@/lib/frameworkRefs'
 
 /* Shared pieces of the Suggested risks list and the suggestion page. */
 
@@ -10,6 +11,52 @@ export const FULL = { width: '100%', boxSizing: 'border-box' }
 export const FULL_TA = { ...FULL, resize: 'vertical', lineHeight: 1.5 }
 export const CONNECTOR = { m365: 'Microsoft 365', defender: 'Microsoft Defender', sharepoint: 'SharePoint', entra: 'Microsoft Entra ID' }
 export const VIEW_STATES = ['pending', 'added', 'dismissed', 'resolved']
+
+/* ── Frameworks ────────────────────────────────────────────────────────────
+ * A suggestion is grouped under one framework (its "anchor": the first of the
+ * workspace's frameworks the evidence is keyed to) and lists every
+ * requirement in every framework in framework_refs. Older rows have no
+ * framework on each evidence item: they were all NCA ECC. */
+export { fwShort }
+export const evFramework = (e, s) => e?.framework || s?.framework || 'NCA ECC'
+
+/** [{framework, ids: [...]}] in the suggestion's order, anchor first; falls back to its controls. */
+export function refsByFramework(s) {
+  const refs = Array.isArray(s?.framework_refs) && s.framework_refs.length
+    ? s.framework_refs
+    : (s?.controls || []).map(id => ({ framework: s?.framework || 'NCA ECC', requirement_id: id }))
+  const out = []
+  for (const r of refs) {
+    let g = out.find(x => x.framework === r.framework)
+    if (!g) out.push(g = { framework: r.framework, ids: [] })
+    if (!g.ids.includes(r.requirement_id)) g.ids.push(r.requirement_id)
+  }
+  for (const g of out) g.ids.sort(compareIds)
+  const anchor = s?.framework || 'NCA ECC'
+  out.sort((a, b) => (a.framework === anchor ? -1 : b.framework === anchor ? 1 : 0))
+  // The anchor framework lists the requirements the evidence is grouped under.
+  const a = out.find(x => x.framework === anchor)
+  if (a && s?.controls?.length) a.ids = [...s.controls]
+  return out
+}
+
+/** "NCA ECC 2-2-3-1, 2-2-3-3 · NCA CCC 2-2-T-1-4 · SDAIA PDPL IR-17" */
+export const refsLabel = (s) => refsByFramework(s).map(g => `${g.framework} ${g.ids.join(', ')}`).join(' · ')
+
+/** "ECC 2-2" area chip text. */
+export const areaLabel = (s) => `${fwShort(s?.framework)} ${s?.area_id || ''}`.trim()
+
+/** Small chips for the frameworks other than the anchor ("+ CCC", "+ PDPL"). */
+export function OtherFrameworks({ s }) {
+  const others = refsByFramework(s).filter(g => g.framework !== (s?.framework || 'NCA ECC'))
+  if (!others.length) return null
+  return others.map(g => (
+    <span key={g.framework} title={`${g.framework} ${g.ids.join(', ')}`} style={{
+      fontSize: 11, fontWeight: 600, color: 'var(--text-2)', background: 'var(--surface)',
+      border: '1px solid var(--border)', borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap',
+    }}>{fwShort(g.framework)} {g.ids.length === 1 ? g.ids[0] : `· ${g.ids.length}`}</span>
+  ))
+}
 
 export function ScoreBadge({ l, i, size = 'md' }) {
   const meta = bandMeta(bandFor(l, i))
@@ -52,6 +99,15 @@ export function Scale({ label, value, onChange, scale, disabled }) {
   )
 }
 
+/** "ECC 2-2-3-1 · CCC 2-2-T-1-4 · PDPL IR-17" for one evidence item. */
+export function evRefs(e) {
+  const own = `${fwShort(evFramework(e))} ${e.control}`
+  const others = (Array.isArray(e.refs) ? e.refs : []).filter(r => r.framework !== evFramework(e))
+  const by = {}
+  for (const r of others) (by[r.framework] ||= []).push(r.requirement_id)
+  return [own, ...Object.entries(by).map(([fw, ids]) => `${fwShort(fw)} ${ids.join(', ')}`)].join(' · ')
+}
+
 export function Evidence({ items }) {
   const [all, setAll] = useState(false)
   const shown = all ? items : items.slice(0, 6)
@@ -61,7 +117,7 @@ export function Evidence({ items }) {
       {shown.map((e, n) => {
         const to = e.kind === 'finding'
           ? `/app/findings/${e.connector}`
-          : `/app/compliance/${encodeURIComponent('NCA ECC')}/${e.control}`
+          : `/app/compliance/${encodeURIComponent(evFramework(e))}/${e.control}`
         return (
           <Link key={`${e.kind}:${e.ref}:${e.control}:${n}`} to={to} style={{
             display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 0',
@@ -73,7 +129,7 @@ export function Evidence({ items }) {
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 12.5, color: 'var(--text)', lineHeight: 1.45 }}>{e.title}</span>
               <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-3)', marginTop: 2 }}>
-                {e.kind === 'finding' ? tx('Finding') : tx('Measurement')} · {CONNECTOR[e.connector] || e.connector} · ECC {e.control}
+                {e.kind === 'finding' ? tx('Finding') : tx('Measurement')} · {CONNECTOR[e.connector] || e.connector} · {evRefs(e)}
                 {' · '}<span style={{ color: e.severity === 'critical' ? 'var(--critical)' : 'var(--medium)' }}>
                   {e.severity === 'critical' ? (e.kind === 'finding' ? tx('Critical') : tx('Failing')) : (e.kind === 'finding' ? tx('Warning') : tx('Partial'))}
                 </span>

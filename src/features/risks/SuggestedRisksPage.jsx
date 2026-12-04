@@ -11,12 +11,12 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { useRiskSuggestions } from '@/hooks/useRiskSuggestions'
 import { fmtDateTime } from '@/lib/reports/models'
 import { tx } from '@/lib/i18n'
-import { CONNECTOR, VIEW_STATES, ScoreBadge } from './suggestionParts'
+import { CONNECTOR, VIEW_STATES, ScoreBadge, areaLabel, OtherFrameworks, refsLabel } from './suggestionParts'
 
 /* ── Suggested risks ──────────────────────────────────────────────────────────
  *
  * RISYS reads the connected systems and turns what it finds into risks that
- * are already written, scored and mapped to NCA ECC — one per ECC area with
+ * are already written, scored and mapped to the workspace's frameworks — one per area with
  * open findings or failing measurements. The person's job is to approve them.
  *
  * The list shows each suggestion with a one-click Approve to register. Opening
@@ -52,7 +52,8 @@ function SuggestionRow({ s, riskRefs, perms, api }) {
           <span style={{
             fontSize: 10.5, fontWeight: 600, letterSpacing: '0.04em', padding: '2px 8px', borderRadius: 999,
             background: 'var(--rose-bg, #f6ecea)', color: 'var(--crimson)',
-          }}>ECC {s.area_id}{s.area_name ? ` · ${tx(s.area_name)}` : ''}</span>
+          }}>{areaLabel(s)}{s.area_name ? ` · ${tx(s.area_name)}` : ''}</span>
+          <OtherFrameworks s={s} />
           {s.reraised_at && pending && (
             <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--medium)' }}>{tx('Raised again — new findings')}</span>
           )}
@@ -108,7 +109,7 @@ export function SuggestedRisksPage() {
     const q = search.trim().toLowerCase()
     return api.rows
       .filter(r => r.status === view)
-      .filter(r => !q || [r.title, r.area_id, r.area_name].some(v => String(v || '').toLowerCase().includes(q)))
+      .filter(r => !q || [r.title, r.area_id, r.area_name, refsLabel(r)].some(v => String(v || '').toLowerCase().includes(q)))
       .sort((a, b) => (b.inherent_likelihood * b.inherent_impact) - (a.inherent_likelihood * a.inherent_impact)
         || b.critical_findings - a.critical_findings)
   }, [api.rows, view, search])
@@ -142,7 +143,7 @@ export function SuggestedRisksPage() {
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 16, maxWidth: 860 }}>
           <Sparkles size={16} style={{ color: 'var(--crimson)', flexShrink: 0, marginTop: 2 }} />
           <p style={{ fontSize: 13, color: 'var(--text-2)', margin: 0, lineHeight: 1.6 }}>
-            {tx('RISYS reads your connected systems and turns what it finds into risks — written, scored and mapped to NCA ECC. Approve them into the register, adjust anything first, or dismiss them with a reason. Suggestions update after every scan and retire themselves when the findings behind them are fixed.')}
+            {tx('RISYS reads your connected systems and turns what it finds into risks — written, scored and mapped to every framework your workspace works against. Approve them into the register, adjust anything first, or dismiss them with a reason. Suggestions update after every scan and retire themselves when the findings behind them are fixed.')}
             {lastChecked && <span style={{ color: 'var(--text-3)' }}> {tx('Last checked {{when}}.', { when: fmtDateTime(lastChecked) })}</span>}
             {checkMsg && <strong style={{ color: 'var(--text)', fontWeight: 600 }}> {checkMsg}</strong>}
           </p>
@@ -181,7 +182,7 @@ export function SuggestedRisksPage() {
               icon={Sparkles}
               title={view === 'pending' ? tx('No risks waiting for approval') : tx('Nothing here')}
               description={view === 'pending'
-                ? tx('RISYS raises a suggested risk when a connected system reports problems in an NCA ECC area. Connect Microsoft 365 and run a scan, or use Check now.')
+                ? tx('RISYS raises a suggested risk when a connected system reports problems in an area of one of your frameworks. Connect Microsoft 365 and run a scan, or use Check now.')
                 : tx('Suggested risks you decide on appear here.')}
               filtered={!!search}
               onClearFilters={() => setSearch('')}

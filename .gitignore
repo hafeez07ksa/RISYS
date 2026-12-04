@@ -16,12 +16,11 @@ dist/
 # per-mode env files (Supabase URL and keys)
 .env.app
 .env.console
-.env.development.local
-.env.*.local
-ai-service/.venv/
+
+.env*.local
 
 # ai-service
+ai-service/.venv/
 .venv/
 __pycache__/
 .pytest_cache/
-    

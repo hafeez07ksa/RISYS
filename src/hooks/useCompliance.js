@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { callEdgeFunction } from '@/lib/functions'
 import { useAuth } from './useAuth'
 import { localISO } from '@/lib/manualCompliance'
 import { tx, localizeRow } from '@/lib/i18n'
+import { cccProfile, scopeCccRequirements } from '@/data/cccAutomation'
+import { pdplProfile, scopePdplRequirements, isPdplRequirementId } from '@/data/pdplAutomation'
 
 // ── FRAMEWORK REGISTRY ────────────────────────────────────────────────────────
 export const FRAMEWORKS = [
@@ -38,20 +40,25 @@ export const FRAMEWORKS = [
     id: 'SDAIA PDPL',
     label: 'SDAIA PDPL',
     fullName: tx('Personal Data Protection Law'),
-    version: 'PDPL-IR:2023',
+    version: 'PDPL 2023 · IR · TR',
     table: 'sdaia_pdpl',
     color: '#166534',
     bg: '#f0fdf4',
     tag: tx('Data Privacy'),
-    requirementKey: 'clause_id',
-    textKey: 'clause_text',
-    groupBy: 'article',
+    requirementKey: 'control_id',
+    textKey: 'control_text',
+    groupBy: 'domain',
+    // The Law, the Implementing Regulation and the Transfer Regulation, one row
+    // per article and paragraph. In scope once a workspace admin sets the PDPL
+    // scope in Settings → Organization; conditional articles (health data,
+    // marketing, transfers, ...) apply according to it.
+    scopedByProfile: 'pdpl',
   },
   {
     id: 'NCA CCC',
     label: 'NCA CCC',
     fullName: tx('Cloud Cybersecurity Controls'),
-    version: 'CCC-1:2020',
+    version: 'CCC-2:2024',
     table: 'nca_ccc',
     color: '#6d28d9',
     bg: '#f5f3ff',
@@ -59,6 +66,9 @@ export const FRAMEWORKS = [
     requirementKey: 'control_id',
     textKey: 'control_text',
     groupBy: 'domain',
+    // In scope only when the workspace admin sets a CCC profile (role + data level)
+    // in Settings → Organization; the rows are then filtered to that role and level.
+    scopedByProfile: 'ccc',
   },
   {
     id: 'NCA DCC',
@@ -117,15 +127,64 @@ export const FRAMEWORKS = [
 export const getFramework = (id) => FRAMEWORKS.find(f => f.id === id)
 
 // ── ACTIVE SCOPE ──────────────────────────────────────────────────────────────
-// Only NCA ECC is being implemented. The Compliance section works against the
-// primary framework; everything else lives in the read-only Frameworks library
-// until it is brought into scope.
+// NCA ECC is always in scope. NCA CCC joins it when the workspace has a CCC
+// profile (role + data classification level), and SDAIA PDPL when it has a
+// PDPL scope, both set by its administrator in Settings → Organization.
+// Everything else lives in the read-only Frameworks library until it is
+// brought into scope.
 export const PRIMARY_FRAMEWORK_ID = 'NCA ECC'
+export const CCC_FRAMEWORK_ID = 'NCA CCC'
+export const PDPL_FRAMEWORK_ID = 'SDAIA PDPL'
+export const IMPLEMENTED_FRAMEWORK_IDS = [PRIMARY_FRAMEWORK_ID, CCC_FRAMEWORK_ID, PDPL_FRAMEWORK_ID]
 
 export const PRIMARY_FRAMEWORKS   = FRAMEWORKS.filter(f => f.id === PRIMARY_FRAMEWORK_ID)
-export const SECONDARY_FRAMEWORKS = FRAMEWORKS.filter(f => f.id !== PRIMARY_FRAMEWORK_ID)
+export const SECONDARY_FRAMEWORKS = FRAMEWORKS.filter(f => !IMPLEMENTED_FRAMEWORK_IDS.includes(f.id))
 
 export const isPrimaryFramework = (id) => id === PRIMARY_FRAMEWORK_ID
+export const isImplementedFramework = (id) => IMPLEMENTED_FRAMEWORK_IDS.includes(id)
+
+/** True when the workspace has a valid CCC profile. */
+export function hasCccProfile(organization) {
+  const level = Number(organization?.ccc_level)
+  return ['cst', 'csp', 'both'].includes(organization?.ccc_role) && level >= 1 && level <= 4
+}
+
+/** True when the workspace has a PDPL scope. */
+export function hasPdplProfile(organization) {
+  return !!pdplProfile(organization)
+}
+
+/** The frameworks this workspace works against: ECC, plus CCC and PDPL once each has a profile.
+ *  Mirrored by org_frameworks() in the database and activeFrameworks() in ai-gateway — keep the three in step. */
+export function activeFrameworksFor(organization) {
+  return FRAMEWORKS.filter(f =>
+    f.id === PRIMARY_FRAMEWORK_ID
+    || (f.id === CCC_FRAMEWORK_ID && hasCccProfile(organization))
+    || (f.id === PDPL_FRAMEWORK_ID && hasPdplProfile(organization)))
+}
+
+/** Short label for a framework in pickers: ECC, CCC, PDPL. */
+export const FRAMEWORK_SHORT = { 'NCA ECC': 'ECC', 'NCA CCC': 'CCC', 'SDAIA PDPL': 'PDPL' }
+
+/**
+ * framework_requirements_v rows a workspace can link to: the active
+ * frameworks only, and for PDPL only the scored articles and their paragraphs
+ * (definitions and reference text are not something to map a policy to).
+ */
+export function linkableRequirements(rows, organization) {
+  const active = new Set(activeFrameworksFor(organization).map(f => f.id))
+  return (rows || []).filter(r => active.has(r.framework)
+    && (r.framework !== PDPL_FRAMEWORK_ID || isPdplRequirementId(r.requirement_id)))
+}
+
+export function isActiveFramework(id, organization) {
+  return activeFrameworksFor(organization).some(f => f.id === id)
+}
+
+export function useActiveFrameworks() {
+  const { organization } = useAuth()
+  return activeFrameworksFor(organization)
+}
 
 // ── COMPLIANCE STATUS HELPERS ─────────────────────────────────────────────────
 export const STATUS_CONFIG = {
@@ -157,6 +216,40 @@ export function useFrameworkRequirements(frameworkId) {
   useEffect(() => { fetch() }, [fetch])
 
   return { requirements, loading, refetch: fetch }
+}
+
+// ── HOOK: the requirements in scope for this workspace ───────────────────────
+//
+// For most frameworks this is every row. NCA CCC is filtered by the workspace's
+// CCC profile: only the role it holds (tenant, provider or both), each row
+// tagged with _applicability at its data level (mandatory · optional ·
+// not_applicable). SDAIA PDPL keeps its scored articles, each tagged mandatory
+// or not_applicable by the workspace's PDPL scope. Without a profile neither
+// has anything in scope.
+export function useScopedRequirements(frameworkId) {
+  const { organization } = useAuth()
+  const { requirements, loading, refetch } = useFrameworkRequirements(frameworkId)
+  const fw = getFramework(frameworkId)
+  const kind = fw?.scopedByProfile || null
+  const profile = kind === 'ccc' ? cccProfile(organization) : kind === 'pdpl' ? pdplProfile(organization) : null
+  const profileKey = profile ? JSON.stringify(profile) : ''
+
+  const scoped = useMemo(
+    () => (kind === 'ccc' ? scopeCccRequirements(requirements, profile)
+      : kind === 'pdpl' ? scopePdplRequirements(requirements, profile)
+      : requirements),
+    [requirements, kind, profileKey], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  return {
+    requirements: scoped,
+    allRequirements: requirements,
+    loading,
+    refetch,
+    profile,
+    profileKind: kind,
+    needsProfile: !!kind && !profile,
+  }
 }
 
 // ── HOOK: org compliance statuses for a framework ─────────────────────────────
@@ -606,6 +699,45 @@ export function useReviewSchedule() {
   return { rows, loading, error, refetch: fetchSchedule }
 }
 
+// ── HOOK: published policies and their next review (v_policy_review_schedule) ──
+//
+// Shaped like a v_review_schedule row so the Review calendar can list both:
+// kind 'policy', framework 'Policy', requirement_id = the policy reference.
+export function usePolicyReviewSchedule() {
+  const { organization } = useAuth()
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  const fetchSchedule = useCallback(async () => {
+    if (!organization?.id) { setLoading(false); return }
+    setLoading(true)
+    const { data, error } = await supabase
+      .from('v_policy_review_schedule')
+      .select('*')
+      .eq('org_id', organization.id)
+    setRows(error ? [] : (data || []).map(p => ({
+      kind: 'policy',
+      framework: 'Policy',
+      requirement_id: p.ref,
+      policy_id: p.policy_id,
+      title: p.title,
+      owner_id: p.owner_id,
+      cycle_months: p.review_months,
+      frequency: p.frequency,
+      last_reviewed_on: p.last_reviewed_on,
+      due_date: p.due_date,
+      days_until_due: p.days_until_due,
+      state: p.state,
+      controls: p.controls || [],
+    })))
+    setLoading(false)
+  }, [organization?.id])
+
+  useEffect(() => { fetchSchedule() }, [fetchSchedule])
+
+  return { rows, loading, refetch: fetchSchedule }
+}
+
 // Most urgent first: most overdue, then soonest due, then gaps, then the rest by date.
 export function sortReviewRows(rows) {
   const rank = r => REVIEW_STATES[r.state]?.rank ?? 9
@@ -645,9 +777,22 @@ export function hasAutomatedResult(auto) {
 //
 // Comparing numerically also nests for free: 1-5-3-1 sorts immediately after
 // 1-5-3 because it shares the prefix and has one more segment.
+//
+// CCC ids carry a role letter (1-3-P-1-1, 1-3-T-1-1): provider (P) sorts
+// before tenant (T), as in the published document.
+// PDPL ids lead with the document: the Law, then the Implementing Regulation,
+// then the Transfer Regulation.
+const DOC_ORDER = { L: -0.9, IR: -0.8, TR: -0.7 }
+const idSegment = (s) => {
+  const n = Number(s)
+  if (Number.isFinite(n)) return n
+  if (s in DOC_ORDER) return DOC_ORDER[s]
+  return /^[A-Za-z]$/.test(s) ? s.toUpperCase().charCodeAt(0) / 1000 : NaN
+}
+
 export function compareRequirementIds(a, b) {
-  const pa = String(a ?? '').split('-').map(Number)
-  const pb = String(b ?? '').split('-').map(Number)
+  const pa = String(a ?? '').split('-').map(idSegment)
+  const pb = String(b ?? '').split('-').map(idSegment)
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const x = Number.isFinite(pa[i]) ? pa[i] : -1
     const y = Number.isFinite(pb[i]) ? pb[i] : -1
@@ -718,8 +863,11 @@ export function computeFrameworkScore(requirements, statuses, mappings, controls
 
   // If framework scores all controls (e.g. SAMA CSF), include sub-controls
   const scoreAll = fw?.scoreAllControls
-  const scoreable = scoreAll ? requirements : requirements.filter(r => !isSubControl(r))
-  const total = scoreable.length || requirements.length
+  // NCA CCC: controls that are optional or not applicable at the workspace's
+  // data level are shown but never scored (rows tagged by scopeCccRequirements).
+  const inScore = r => !r._applicability || r._applicability === 'mandatory'
+  const scoreable = (scoreAll ? requirements : requirements.filter(r => !isSubControl(r))).filter(inScore)
+  const total = scoreable.length || (requirements.some(r => r._applicability) ? 0 : requirements.length)
 
   for (const req of scoreable) {
     const reqId = req.control_id || req.clause_id

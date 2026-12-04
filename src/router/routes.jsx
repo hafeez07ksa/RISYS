@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, useParams } from 'react-router-dom'
-import { BUILD_MODE } from '@/lib/env'
+import { BUILD_MODE, ASK_RISYS_ENABLED } from '@/lib/env'
 import { consoleRoutes } from './consoleRoutes'
 import { AppLayout } from '@/layouts/AppLayout'
 import { RequireRole } from '@/layouts/RequireRole'
@@ -36,10 +36,11 @@ import { ControlDetailPage } from '@/features/controls/ControlDetailPage'
 import { CompliancePage } from '@/features/compliance/CompliancePage'
 import { ComplianceFrameworkRoute, ComplianceControlRoute } from '@/features/compliance/ComplianceRoutes'
 import { ReviewCalendarPage } from '@/features/compliance/ReviewCalendarPage'
+import { ComplianceDashboardPage } from '@/features/compliance/ComplianceDashboardPage'
 import { FrameworksPage } from '@/features/frameworks/FrameworksPage'
 import { AuditsPage } from '@/features/audits/AuditsPage'
 import { AuditDetailPage } from '@/features/audits/AuditDetailPage'
-import { ReportsPage } from '@/features/reports/ReportsPage'
+import { ReportsPage, ReportTypePage } from '@/features/reports/ReportsPage'
 import { CreateTaskPage } from '@/features/tasks/CreateTaskPage'
 import { RaiseIncidentPage } from '@/features/incidents/RaiseIncidentPage'
 import { EscalateIncidentPage } from '@/features/incidents/EscalateIncidentPage'
@@ -57,12 +58,40 @@ import { FindingFormPage } from '@/features/audits/FindingFormPage'
 import { FindingPage } from '@/features/audits/FindingPage'
 import { SuggestedRisksPage } from '@/features/risks/SuggestedRisksPage'
 import { SuggestionDetailPage } from '@/features/risks/SuggestionDetailPage'
+import { IntakeListPage, RaiseRiskPage, SubmissionDetailPage } from '@/features/risks/IntakePages'
+import { ErmOverviewPage } from '@/features/risks/ErmOverviewPage'
+import { AskRisysPage } from '@/features/ask/AskRisysPage'
+import { PoliciesPage } from '@/features/policies/PoliciesPage'
+import { PolicyCoveragePage } from '@/features/policies/PolicyCoveragePage'
+import { PolicyFormPage } from '@/features/policies/PolicyFormPage'
+import { PolicyDetailPage } from '@/features/policies/PolicyDetailPage'
+import { PolicyVersionPage } from '@/features/policies/PolicyVersionPage'
+import { MyPoliciesPage } from '@/features/policies/MyPoliciesPage'
+import { AttestPage } from '@/features/policies/AttestPage'
+import { ExceptionsPage } from '@/features/exceptions/ExceptionsPage'
+import { ExceptionFormPage } from '@/features/exceptions/ExceptionFormPage'
+import { ExceptionDetailPage } from '@/features/exceptions/ExceptionDetailPage'
+import { EvidenceLibraryPage } from '@/features/evidence/EvidenceLibraryPage'
+import { EvidenceFormPage } from '@/features/evidence/EvidenceFormPage'
+import { EvidenceBulkPage } from '@/features/evidence/EvidenceBulkPage'
+import { EvidenceDetailPage } from '@/features/evidence/EvidenceDetailPage'
+import { PrivacyOverviewPage } from '@/features/privacy/PrivacyOverviewPage'
+import { DsrListPage, DsrFormPage, DsrDetailPage } from '@/features/privacy/RequestPages'
+import { BreachListPage, BreachFormPage, BreachDetailPage } from '@/features/privacy/BreachPages'
+import { ProcessingListPage, ProcessingFormPage, ProcessingDetailPage } from '@/features/privacy/ProcessingPages'
+import { PiaListPage, PiaFormPage, PiaDetailPage } from '@/features/privacy/AssessmentPages'
+import { PrivacySettingsPage } from '@/features/privacy/PrivacySettingsPage'
 
 /* The breadcrumb links every segment of the URL, so /app/audits/:id/findings
  * has to go somewhere: to the engagement, on that tab. */
 function EngagementTab({ tab }) {
   const { id } = useParams()
   return <Navigate to={`/app/audits/${id}?tab=${tab}`} replace />
+}
+
+function PolicyVersionsRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/app/policies/${id}?tab=history`} replace />
 }
 
 /* Which half of the product this build serves. Vite replaces the env var with
@@ -92,6 +121,14 @@ const appRoutes = [
 
       // ── Available to all authenticated members ──────────────────
       { path: 'dashboard',    element: <DashboardPage /> },
+      // Ask RISYS (AI phase 0). Open to every role: the tools behind it read
+      // under the person's own RLS, so a viewer only ever hears about what a
+      // viewer can open. Compiled in only with VITE_ASK_RISYS=true, and shown
+      // only where RISYS staff have switched AI on for the workspace.
+      ...(ASK_RISYS_ENABLED ? [
+        { path: 'ask',                  element: <AskRisysPage /> },
+        { path: 'ask/:conversationId',  element: <AskRisysPage /> },
+      ] : []),
       { path: 'incidents',      element: <IncidentsPage /> },
       { path: 'incidents/new',  element: <RaiseIncidentPage /> },
       { path: 'incidents/:id',  element: <IncidentDetailPage /> },
@@ -107,6 +144,11 @@ const appRoutes = [
       { path: 'risks/triage',     element: <RequireRole roles={ROLE_SETS.findingsReader}><TriagePage /></RequireRole> },
       { path: 'risks/suggestions', element: <RequireRole roles={ROLE_SETS.findingsReader}><SuggestedRisksPage /></RequireRole> },
       { path: 'risks/suggestions/:id', element: <RequireRole roles={ROLE_SETS.findingsReader}><SuggestionDetailPage /></RequireRole> },
+      { path: 'risks/overview',   element: <ErmOverviewPage /> },
+      { path: 'risks/intake',     element: <IntakeListPage /> },
+      { path: 'risks/intake/new', element: <RaiseRiskPage /> },
+      { path: 'risks/intake/:id', element: <SubmissionDetailPage /> },
+      { path: 'risks/intake/:id/edit', element: <RaiseRiskPage /> },
       { path: 'risks/new',        element: <RiskFormPage /> },
       { path: 'risks/:id',        element: <RiskDetailPage /> },
       { path: 'risks/:id/edit',   element: <RiskFormPage /> },
@@ -117,10 +159,50 @@ const appRoutes = [
       { path: 'controls/:id/edit', element: <ControlFormPage /> },
       { path: 'compliance',   element: <CompliancePage /> },
       { path: 'compliance/reviews', element: <ReviewCalendarPage /> },
+      { path: 'compliance/dashboard', element: <ComplianceDashboardPage /> },
       // Framework and control are addressable so an assessment can be linked to
       { path: 'compliance/:frameworkId',                 element: <ComplianceFrameworkRoute /> },
       { path: 'compliance/:frameworkId/:requirementId',  element: <ComplianceControlRoute /> },
       { path: 'frameworks',   element: <FrameworksPage /> },
+      // Policies, exceptions and the evidence library. Open to every member:
+      // everyone reads and attests to policies; who may write, approve and
+      // publish is decided per action in the database.
+      { path: 'policies',                    element: <PoliciesPage /> },
+      { path: 'policies/coverage',           element: <PolicyCoveragePage /> },
+      { path: 'policies/new',                element: <PolicyFormPage /> },
+      { path: 'policies/:id',                element: <PolicyDetailPage /> },
+      { path: 'policies/:id/edit',           element: <PolicyFormPage /> },
+      { path: 'policies/:id/versions',       element: <PolicyVersionsRedirect /> },
+      { path: 'policies/:id/versions/:no',   element: <PolicyVersionPage /> },
+      { path: 'my-policies',                 element: <MyPoliciesPage /> },
+      { path: 'my-policies/:id',             element: <AttestPage /> },
+      { path: 'exceptions',                  element: <ExceptionsPage /> },
+      { path: 'exceptions/new',              element: <ExceptionFormPage /> },
+      { path: 'exceptions/:id',              element: <ExceptionDetailPage /> },
+      { path: 'evidence',                    element: <EvidenceLibraryPage /> },
+      { path: 'evidence/new',                element: <EvidenceFormPage /> },
+      { path: 'evidence/bulk',               element: <EvidenceBulkPage /> },
+      { path: 'evidence/:id',                element: <EvidenceDetailPage /> },
+      // Privacy (PDPL). Open to every member: anyone may log a data subject
+      // request or report a breach; RLS decides who reads which record and
+      // the RPCs decide who may move a clock or a status.
+      { path: 'privacy',                       element: <PrivacyOverviewPage /> },
+      { path: 'privacy/requests',              element: <DsrListPage /> },
+      { path: 'privacy/requests/new',          element: <DsrFormPage /> },
+      { path: 'privacy/requests/:id',          element: <DsrDetailPage /> },
+      { path: 'privacy/requests/:id/edit',     element: <DsrFormPage /> },
+      { path: 'privacy/breaches',              element: <BreachListPage /> },
+      { path: 'privacy/breaches/new',          element: <BreachFormPage /> },
+      { path: 'privacy/breaches/:id',          element: <BreachDetailPage /> },
+      { path: 'privacy/processing',            element: <ProcessingListPage /> },
+      { path: 'privacy/processing/new',        element: <ProcessingFormPage /> },
+      { path: 'privacy/processing/:id',        element: <ProcessingDetailPage /> },
+      { path: 'privacy/processing/:id/edit',   element: <ProcessingFormPage /> },
+      { path: 'privacy/assessments',           element: <PiaListPage /> },
+      { path: 'privacy/assessments/new',       element: <PiaFormPage /> },
+      { path: 'privacy/assessments/:id',       element: <PiaDetailPage /> },
+      { path: 'privacy/assessments/:id/edit',  element: <PiaFormPage /> },
+      { path: 'privacy/settings',              element: <PrivacySettingsPage /> },
       { path: 'tasks',        element: <TasksPage /> },
       { path: 'tasks/new',   element: <CreateTaskPage /> },
       { path: 'tasks/:id',   element: <TaskDetailPage /> },
@@ -149,6 +231,11 @@ const appRoutes = [
       { path: 'audits/:id/findings/:findingId/edit', element: <FindingFormPage /> },
       { path: 'reports',      element: <ReportsPage /> },
       { path: 'reports/new',  element: <GenerateReportPage /> },
+      { path: 'reports/board', element: <ReportTypePage key="board" slug="board" /> },
+      { path: 'reports/ecc',   element: <ReportTypePage key="ecc" slug="ecc" /> },
+      { path: 'reports/ccc',   element: <ReportTypePage key="ccc" slug="ccc" /> },
+      { path: 'reports/pdpl',  element: <ReportTypePage key="pdpl" slug="pdpl" /> },
+      { path: 'reports/audit', element: <ReportTypePage key="audit" slug="audit" /> },
       { path: 'reports/:runId', element: <Navigate to="/app/reports" replace /> },
       { path: 'reports/:runId/record', element: <RecordPresentationPage /> },
 

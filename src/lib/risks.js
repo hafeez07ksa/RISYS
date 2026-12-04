@@ -1,3 +1,4 @@
+import { groupRefs, fwOrder } from '@/lib/frameworkRefs'
 // ============================================================
 // RISK REGISTER — CONSTANTS & HELPERS
 // Archer GRC parity
@@ -411,6 +412,12 @@ export function risksToCSV(risks, memberName = () => '') {
     ['Identified', r => r.identified_date], ['Next Review', r => r.review_date?.split?.('T')[0] || r.review_date],
     ['Review Frequency', r => r.review_frequency], ['Created', r => r.created_at?.split?.('T')[0]],
   ]
+  // One column per framework the risks are linked to, then any free-text reference.
+  const fws = [...new Set(risks.flatMap(r => (r.risk_requirements || []).map(q => q.framework)))].sort((a, b) => fwOrder(a) - fwOrder(b))
+  for (const fw of fws) {
+    cols.push([`${fw} requirements`, r => groupRefs((r.risk_requirements || []).filter(q => q.framework === fw))[0]?.ids.join('; ') || ''])
+  }
+  cols.push(['Other reference', r => r.framework_ref])
   const esc = v => {
     if (v === null || v === undefined) return ''
     const s = String(v)

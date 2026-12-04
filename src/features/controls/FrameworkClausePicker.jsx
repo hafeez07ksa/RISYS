@@ -1,17 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
 import { X, ChevronRight, ChevronDown, ChevronUp, Search, Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { PRIMARY_FRAMEWORK_ID } from '@/hooks/useCompliance'
+import { isActiveFramework, compareRequirementIds } from '@/hooks/useCompliance'
+import { useAuth } from '@/hooks/useAuth'
+import { cccProfile, scopeCccRequirements } from '@/data/cccAutomation'
+import { pdplProfile, scopePdplRequirements, printedSubId, isPdplId } from '@/data/pdplAutomation'
 import { tx, localizeRow } from '@/lib/i18n'
 
 // ── Framework registry ────────────────────────────────────────────────────────
 // Column keys differ per framework table, so this picker keeps its own shape.
 // Scope, however, is taken from the shared registry — a control can only be
 // mapped to a framework that is actually being assessed.
-const ALL_FRAMEWORKS = [
+export const ALL_FRAMEWORKS = [
   { id: 'NCA ECC',    label: 'NCA ECC',    fullName: tx('Essential Cybersecurity Controls'),         table: 'nca_ecc',     color: '#5D0F0F', bg: '#fdf5f5', tag: tx('Critical Sector'),  idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
   { id: 'SAMA CSF',   label: 'SAMA CSF',   fullName: tx('Cybersecurity Framework'),                  table: 'sama_csf',    color: '#1e40af', bg: '#eff6ff', tag: tx('Financial Sector'), idKey: 'control_id',  textKey: 'control_text',  groupKey: 'subdomain_id', groupName: 'subdomain_name' },
-  { id: 'SDAIA PDPL', label: 'SDAIA PDPL', fullName: tx('Personal Data Protection Law'),             table: 'sdaia_pdpl',  color: '#166534', bg: '#f0fdf4', tag: tx('Data Privacy'),     idKey: 'clause_id',   textKey: 'clause_text',   groupKey: 'article_id',   groupName: 'article_title'  },
+  { id: 'SDAIA PDPL', label: 'SDAIA PDPL', fullName: tx('Personal Data Protection Law'),             table: 'sdaia_pdpl',  color: '#166534', bg: '#f0fdf4', tag: tx('Data Privacy'),     idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
   { id: 'NCA CCC',    label: 'NCA CCC',    fullName: tx('Cloud Cybersecurity Controls'),             table: 'nca_ccc',     color: '#6d28d9', bg: '#f5f3ff', tag: tx('Cloud'),            idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
   { id: 'NCA DCC',    label: 'NCA DCC',    fullName: tx('Data Cybersecurity Controls'),              table: 'nca_dcc',     color: '#92400e', bg: '#fffbeb', tag: tx('Data'),             idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
   { id: 'NCA TCC',    label: 'NCA TCC',    fullName: tx('Telework Cybersecurity Controls'),          table: 'nca_tcc',     color: '#0e7490', bg: '#ecfeff', tag: tx('Telework'),         idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
@@ -19,11 +22,21 @@ const ALL_FRAMEWORKS = [
   { id: 'NCA NCNICC', label: 'NCA NCNICC', fullName: tx('Non-CNI Private Sector Controls'),         table: 'nca_ncnicc',  color: '#b45309', bg: '#fffbeb', tag: tx('Private Sector'),   idKey: 'control_id',  textKey: 'control_text',  groupKey: 'domain_id',    groupName: 'domain_name'    },
 ]
 
-const FRAMEWORKS = ALL_FRAMEWORKS.filter(f => f.id === PRIMARY_FRAMEWORK_ID)
+// ECC always; CCC and PDPL once the workspace has a CCC or PDPL scope.
+export const frameworksFor = (organization) => ALL_FRAMEWORKS.filter(f => isActiveFramework(f.id, organization))
 
 // ── Clause drill-down within a framework ──────────────────────────────────────
-function ClauseList({ fw, onSelect, selected, search }) {
-  const [rows, setRows] = useState([])
+export function ClauseList({ fw, onSelect, selected, search }) {
+  const { organization } = useAuth()
+  const cccScope = fw.id === 'NCA CCC' ? cccProfile(organization) : null
+  const [allRows, setRows] = useState([])
+  // CCC: only the controls for the workspace's role, in document order.
+  const rows = fw.id === 'NCA CCC'
+    ? scopeCccRequirements(allRows, cccScope).sort((a, b) => compareRequirementIds(a.control_id, b.control_id))
+    : fw.id === 'SDAIA PDPL'
+      // PDPL: the scored articles and their paragraphs, in document order.
+      ? scopePdplRequirements(allRows, pdplProfile(organization)).sort((a, b) => compareRequirementIds(a.control_id, b.control_id))
+      : allRows
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState({})
 
@@ -85,12 +98,14 @@ function ClauseList({ fw, onSelect, selected, search }) {
             {isOpen && g.rows.map(row => {
               const clauseId = row[fw.idKey]
               const text     = row[fw.textKey] || ''
-              const isSelected = selected === `${fw.id} ${clauseId}`
+              // `selected` is one "FW id" string, or a test for multi-select pickers.
+              const isSelected = typeof selected === 'function' ? selected(fw.id, clauseId) : selected === `${fw.id} ${clauseId}`
 
               return (
                 <button
                   key={clauseId}
-                  onClick={() => onSelect(`${fw.id} ${clauseId}`, text)}
+                  type="button"
+                  onClick={() => onSelect(`${fw.id} ${clauseId}`, text, fw.id, clauseId)}
                   style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%',
                     paddingBlock: 9, paddingInlineStart: 36, paddingInlineEnd: 16, border: 'none', cursor: 'pointer',
@@ -104,9 +119,9 @@ function ClauseList({ fw, onSelect, selected, search }) {
                   <span style={{
                     fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600,
                     color: isSelected ? 'var(--crimson)' : 'var(--rose)',
-                    flexShrink: 0, minWidth: 80, marginTop: 1,
+                    flexShrink: 0, minWidth: 80, marginTop: 1, whiteSpace: 'nowrap',
                   }}>
-                    {clauseId}
+                    {isPdplId(clauseId) ? printedSubId(clauseId) : clauseId}
                   </span>
                   <span style={{ fontSize: 12, color: 'var(--text-2)', lineHeight: 1.55, flex: 1 }}>
                     {text}
@@ -130,6 +145,8 @@ function ClauseList({ fw, onSelect, selected, search }) {
  * with a search box and the framework's own grouping. Picking a clause or
  * pressing Done folds it away again. */
 export function ClausePickerField({ value, onChange, help }) {
+  const { organization } = useAuth()
+  const FRAMEWORKS = frameworksFor(organization)
   const [open, setOpen] = useState(false)
   const [fwId, setFwId] = useState(FRAMEWORKS[0]?.id)
   const [search, setSearch] = useState('')

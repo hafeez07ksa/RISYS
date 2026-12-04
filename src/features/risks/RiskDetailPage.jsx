@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, Edit2, Trash2, Plus, Shield, FileText, AlertTriangle,
   Activity, MessageSquare, Clock, Check, ExternalLink, Trash, Link,
@@ -18,6 +18,8 @@ import { useTreatmentOptions, useTreatmentPlans } from '@/hooks/useTreatment'
 import { treatmentReadiness } from '@/lib/treatment'
 import { coverageGaps } from '@/lib/gate'
 import { WorkflowBar } from './WorkflowBar'
+import { ErmRiskStrip } from './ErmRiskStrip'
+import { ExportRiskPdf } from './ExportRiskPdf'
 import { GatePanel, CoverageGapNotice } from './GatePanel'
 import { ScoreHistoryTab } from './ScoreHistoryTab'
 import { LinkedFindings } from './LinkedFindings'
@@ -36,11 +38,18 @@ import { SelectField } from '@/components/ui/Combobox'
 import { EvidenceFileLink } from '@/components/ui/EvidenceFileLink'
 import { tx, appLocale } from '@/lib/i18n'
 import { RecommendedActions } from './RecommendedActions'
+import { RequirementsCard } from './RiskRequirements'
+import { useRiskRequirements } from '@/hooks/useRiskRequirements'
+import { connectorNames } from '@/lib/frameworkRefs'
 
 const EVIDENCE_ICONS = {
   Document: FileText, Screenshot: Image, Log: ClipboardList, Attestation: PenLine,
   'Test Result': FlaskConical, Policy: ScrollText, Certificate: Award, Report: BarChart3,
 }
+
+// The risk file's own tint: a shade deeper than the page canvas, so the white
+// cards inside it stand out and the panel reads as one place to work.
+const FILE_BG = '#f8f0ee'
 
 const TABS = [
   { id: 'overview',  label: tx('Overview'),    icon: Shield },
@@ -63,7 +72,9 @@ export function RiskDetailPage() {
   const { members } = usePeople()
   const [risk, setRisk] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState('overview')
+  const [searchParams] = useSearchParams()
+  // ?tab=treatment etc. — links from notifications and Waiting on you land on the right tab.
+  const [tab, setTab] = useState(() => (TABS.some(t => t.id === searchParams.get('tab')) ? searchParams.get('tab') : 'overview'))
   const [deleteConfirm, setDeleteConfirm] = useState(false)
   const [showAddCollab, setShowAddCollab] = useState(false)
   const { deleteRisk } = useRisks()
@@ -222,6 +233,7 @@ export function RiskDetailPage() {
 
             {/* Action buttons — gated by role & ownership */}
             <div style={{ display: 'flex', gap: 8 }}>
+              <ExportRiskPdf risk={risk} />
               {perms.canEditRisk(riskWithCollabs) && (
                 <button onClick={() => navigate(`/app/risks/${id}/assess`)}
                   title={tx(
@@ -258,11 +270,14 @@ export function RiskDetailPage() {
         <div style={{ margin: '8px 28px 0', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderRadius: 10, background: '#fdf5f5', border: '1px solid #f0dada' }}>
           <ShieldAlert size={14} style={{ color: '#5D0F0F', flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 12, color: '#5D0F0F', fontWeight: 600 }}>{tx('Originated from')} {risk.source_connector === 'entra' ? tx('Microsoft Entra ID') : risk.source_connector}
+            <p style={{ fontSize: 12, color: '#5D0F0F', fontWeight: 600 }}>
+              {risk.source === 'Automated detection' ? tx('Raised by RISYS from') : tx('Originated from')} {connectorNames(risk.source_connector)}
               {risk.source_finding ? ` — ${risk.source_finding}` : ''}
             </p>
             {risk.source_entity_name && (
-              <p style={{ fontSize: 11, color: '#8a7070' }}>{tx('User:')} {risk.source_entity_name}</p>
+              <p style={{ fontSize: 11, color: '#8a7070' }}>
+                {risk.source === 'Automated detection' ? tx('Area:') : tx('User:')} {risk.source_entity_name}
+              </p>
             )}
           </div>
           {risk.source_connector === 'entra' && risk.source_entity_id && (
@@ -275,6 +290,7 @@ export function RiskDetailPage() {
 
       {/* ── WORKFLOW ── */}
       <WorkflowBar risk={riskWithCollabs} member={member} onChanged={reload} perms={perms} treatmentReadiness={readiness} />
+      <ErmRiskStrip risk={risk} perms={perms} onChanged={reload} />
 
       {/* ── THE GATE ──
           Everything above this is measurement. This is the step that
@@ -297,27 +313,42 @@ export function RiskDetailPage() {
         </div>
       )}
 
-      {/* ── TABS ── */}
-      <div style={{ margin: '0 28px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 0, marginTop: 4 }}>
-        {TABS.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
+      {/* ── RISK FILE: tabs and their content in one framed panel ──
+          Everything below the banners is the working record of the risk.
+          The frame, the tinted tab strip and the filled active tab set it apart
+          from the summary above, so the tabs read as one place to work. */}
+      <section style={{
+        margin: '16px 28px 40px', borderRadius: 14, overflow: 'hidden',
+        border: '1px solid var(--border-2)', borderTop: '3px solid var(--crimson)',
+        background: FILE_BG, boxShadow: '0 1px 2px rgba(41,32,33,0.04), 0 8px 24px -14px rgba(41,32,33,0.18)',
+      }}>
+      <div style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '10px 14px 0' }}>
+        <p className="eyebrow" style={{ margin: '0 4px 8px', color: 'var(--crimson)' }}>{tx('Risk file')}</p>
+        <div role="tablist" style={{ display: 'flex', gap: 4, overflowX: 'auto' }}>
+        {TABS.map(t => {
+          const active = tab === t.id
+          return (
+          <button key={t.id} role="tab" aria-selected={active} onClick={() => setTab(t.id)}
             style={{
-              display: 'flex', alignItems: 'center', gap: 5,
-              padding: '10px 14px', fontSize: 12, fontWeight: 500,
-              color: tab === t.id ? 'var(--crimson)' : 'var(--text-3)',
-              background: 'none', border: 'none', cursor: 'pointer',
-              borderBottom: tab === t.id ? '2px solid var(--crimson)' : '2px solid transparent',
-              transition: 'color 0.15s',
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '8px 14px', fontSize: 12.5, fontWeight: active ? 600 : 500,
+              color: active ? 'var(--crimson)' : 'var(--text-2)',
+              background: active ? FILE_BG : 'transparent',
+              border: '1px solid', borderColor: active ? 'var(--border)' : 'transparent', borderBottom: 'none',
+              borderRadius: '9px 9px 0 0', marginBottom: -1, cursor: 'pointer',
+              transition: 'color 0.15s, background 0.15s',
               whiteSpace: 'nowrap',
             }}>
-            <t.icon size={12} />
+            <t.icon size={13} />
             {t.label}
           </button>
-        ))}
+          )
+        })}
+        </div>
       </div>
 
       {/* ── TAB CONTENT ── */}
-      <div style={{ padding: '20px 28px 40px' }}>
+      <div style={{ padding: '20px 20px 24px' }}>
         {tab === 'overview'  && <OverviewTab  risk={risk} member={member} iScore={iScore}
           perms={perms} riskWithCollabs={riskWithCollabs} organization={organization} members={members}
           collaborators={collaborators} addCollaborator={addCollaborator} removeCollaborator={removeCollaborator}
@@ -333,6 +364,7 @@ export function RiskDetailPage() {
         {tab === 'comments'  && <DiscussionTab riskId={risk.id} />}
         {tab === 'audit'     && <AuditTab     riskId={risk.id} member={member} />}
       </div>
+      </section>
 
     </>
   )
@@ -344,8 +376,10 @@ export function RiskDetailPage() {
 function OverviewTab({ risk, member, iScore, perms, riskWithCollabs, organization, members,
   collaborators, addCollaborator, removeCollaborator, showAddCollab, setShowAddCollab, onAssess }) {
   const [collabError, setCollabError] = useState('')
+  const { refs, loading: refsLoading, save: saveRefs } = useRiskRequirements(risk.id)
+  const automated = risk.source === 'Automated detection'
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 16 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: 16 }}>
       {/* Main column */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
@@ -563,19 +597,34 @@ function OverviewTab({ risk, member, iScore, perms, riskWithCollabs, organizatio
           </div>
         </Card>
 
+        <RequirementsCard refs={refs} loading={refsLoading} automated={automated && refs.some(r => r.source === 'automated')}
+          canEdit={perms.canEditRisk(riskWithCollabs)} onSave={saveRefs} />
+
         <Card>
           <FieldLabel>{tx('Classification')}</FieldLabel>
-          <div style={{ marginTop: 10 }}>
-            <SideRow label={tx('Category')}      value={risk.category} />
-            <SideRow label={tx('Subcategory')}   value={risk.subcategory} />
-            <SideRow label={tx('Type')}          value={risk.risk_type} />
-            <SideRow label={tx('Business Unit')} value={risk.business_unit} />
-            <SideRow label={tx('Framework')}     value={risk.framework_ref} mono />
-            <SideRow label={tx('Appetite')}      value={risk.risk_appetite} />
-            <SideRow label={tx('Source')}        value={risk.source_connector === 'entra' ? 'Microsoft Entra ID' : risk.source_connector} />
-            <SideRow label={tx('Finding')}       value={risk.source_finding} />
-          </div>
+          <dl style={{ margin: '10px 0 0' }}>
+            <InfoRow label={tx('Category')} value={risk.category}
+              sub={risk.subcategory} />
+            <InfoRow label={tx('Type')} value={risk.risk_type} />
+            <InfoRow label={tx('Business unit')} value={risk.business_unit} />
+            <InfoRow label={tx('Appetite')} value={risk.risk_appetite} />
+            <InfoRow label={tx('Direction')} value={risk.risk_direction} />
+            <InfoRow label={tx('Other reference')} value={risk.framework_ref} />
+          </dl>
         </Card>
+
+        {(risk.source || risk.source_connector || risk.source_finding || risk.identified_date) && (
+          <Card>
+            <FieldLabel>{tx('Origin')}</FieldLabel>
+            <dl style={{ margin: '10px 0 0' }}>
+              <InfoRow label={tx('Source')} value={risk.source ? tx(risk.source) : null} />
+              <InfoRow label={tx('Detected by')} value={connectorNames(risk.source_connector)} />
+              <InfoRow label={tx('Raised from')} value={risk.source_finding} />
+              <InfoRow label={tx('Area')} value={automated ? risk.source_entity_name : null} />
+              <InfoRow label={tx('Identified')} value={risk.identified_date ? new Date(risk.identified_date).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null} />
+            </dl>
+          </Card>
+        )}
       </div>
     </div>
   )
@@ -1256,6 +1305,21 @@ function TabHeader({ title, sub, children }) {
     </div>
   )
 }
+/* Label above a value that may wrap: long values (a framework list, a
+ * finding summary) no longer collide with their label. */
+function InfoRow({ label, value, sub }) {
+  if (!value) return null
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--surface)', alignItems: 'baseline' }}>
+      <dt style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>{label}</dt>
+      <dd style={{ fontSize: 12.5, color: 'var(--text)', margin: 0, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
+        {value}
+        {sub && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-3)' }}>{sub}</span>}
+      </dd>
+    </div>
+  )
+}
+
 function SideRow({ label, value, mono }) {
   if (!value) return null
   return (

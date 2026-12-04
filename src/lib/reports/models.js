@@ -245,6 +245,45 @@ export function buildEccModel(raw) {
   }
 }
 
+/* ═══ NCA CCC / SDAIA PDPL status report ═══════════════════════════════════ */
+
+// Requirement ids in document order: 2-2-T-1-1 (CCC) and L-12, IR-23-1, TR-5
+// (PDPL: the Law, then the Implementing Regulation, then the Transfer Regulation).
+const DOC_ORDER = { L: -0.9, IR: -0.8, TR: -0.7 }
+const seg = (s) => {
+  const v = Number(s)
+  if (Number.isFinite(v)) return v
+  if (s in DOC_ORDER) return DOC_ORDER[s]
+  return /^[A-Za-z]$/.test(s) ? s.toUpperCase().charCodeAt(0) / 1000 : -1
+}
+export function compareIds(a, b) {
+  const pa = String(a ?? '').split('-').map(seg), pb = String(b ?? '').split('-').map(seg)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? -2, y = pb[i] ?? -2
+    if (x !== y) return x - y
+  }
+  return 0
+}
+
+/**
+ * The same model as the ECC report, built from the requirements in the
+ * workspace's scope. A requirement that is optional or not applicable at the
+ * workspace's scope is shown as Not applicable and not counted, whatever was
+ * recorded against it; the reason is kept on the row.
+ */
+export function buildFrameworkModel(raw) {
+  const requirements = [...(raw.requirements ?? [])]
+    .sort((a, b) => compareIds(a.req, b.req))
+    .map((r) => (r.applicability && r.applicability !== 'mandatory'
+      ? { ...r, recorded_status: r.status, status: 'not_applicable', review_due_at: null, outOfScope: r.applicability }
+      : r))
+  const model = buildEccModel({ ...raw, requirements })
+  const outOfScope = model.mains.filter((r) => r.outOfScope)
+  const domains = [...model.domains].sort((a, b) => compareIds(a.id, b.id))
+  return { ...model, domains, scope: raw.scope ?? null, outOfScope,
+           criticalFindings: model.reqs.reduce((a, r) => a + n(r.connector_critical), 0) }
+}
+
 /* ═══ Audit report ═════════════════════════════════════════════════════════ */
 
 export function buildAuditModel(raw) {
@@ -264,5 +303,54 @@ export function buildAuditModel(raw) {
     openFindings: findings.filter((f) => ACTIVE_FINDING.includes(f.status)).length,
     overdueFindings: findings.filter((f) => ACTIVE_FINDING.includes(f.status) && f.due_date && new Date(f.due_date) < today()).length,
     requests: raw.requests ?? {}, evidenceFiles: n(raw.evidence_files),
+  }
+}
+
+/* ═══ Risk report ══════════════════════════════════════════════════════════ */
+
+/**
+ * One risk, complete, from report_risk_data(). People are resolved to names
+ * here so the archived snapshot reads on its own, without the member list.
+ */
+export function buildRiskReportModel(raw) {
+  const people = raw.people || {}
+  const who = (id) => (id ? people[id] || tx('Former member') : null)
+  const r = raw.risk || {}
+  const withNames = (rows, keys) => (rows || []).map((x) => {
+    const out = { ...x }
+    for (const k of keys) out[`${k}_name`] = who(x[k])
+    return out
+  })
+  const score = (l, i) => (l && i ? Number(l) * Number(i) : null)
+  return {
+    generated_at: raw.generated_at,
+    org: raw.org,
+    risk: {
+      ...r,
+      owner_name: who(r.owner_id), assigned_name: who(r.assigned_to), reviewer_name: who(r.reviewer_id),
+      approver_name: who(r.approver_id), approved_by_name: who(r.approved_by), created_by_name: who(r.created_by),
+      inherent: score(r.inherent_likelihood, r.inherent_impact),
+      residual: score(r.residual_likelihood, r.residual_impact),
+      inherent_band: raw.inherent_band || null,
+      residual_band: raw.residual_band || null,
+    },
+    tolerance: raw.tolerance || null,
+    controls: (raw.controls || []).map(({ mapping, control }) => ({ ...control, ...mapping, control_ref: control?.control_id, owner_name: who(control?.owner_id) })),
+    control_tests: withNames(raw.control_tests, ['tested_by']),
+    score_history: withNames(raw.score_history, ['assessed_by']),
+    treatment_options: withNames(raw.treatment_options, ['decided_by']),
+    treatment_plans: withNames(raw.treatment_plans, ['owner_id', 'approved_by']),
+    treatment_actions: withNames(raw.treatment_actions, ['owner_id']),
+    acceptances: withNames(raw.acceptances, ['requested_by', 'approver_id', 'decided_by', 'management_reviewer_id', 'revoked_by']),
+    kris: withNames(raw.kris, ['owner_id']),
+    loss_events: raw.loss_events || [],
+    reviews: withNames(raw.reviews, ['reviewed_by']),
+    evidence: withNames(raw.evidence, ['collected_by', 'approved_by']),
+    findings: withNames(raw.findings, ['decided_by']),
+    tasks: withNames(raw.tasks, ['assigned_to']),
+    collaborators: (raw.collaborators || []).map(who),
+    comments: withNames(raw.comments, ['user_id']),
+    workflow: withNames(raw.workflow, ['performed_by']),
+    submission: raw.submission ? { ...raw.submission, submitted_by_name: who(raw.submission.submitted_by) } : null,
   }
 }

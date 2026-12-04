@@ -1,16 +1,31 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, ChevronDown, ExternalLink } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { parseControlRefs, eccControlPath } from '@/lib/controlRefs'
+import { parseControlRefs, eccControlPath, cccControlPath, pdplControlPath, deriveCccRefs, derivePdplRefs } from '@/lib/controlRefs'
 import { mainControlId } from '@/data/eccAutomation'
+import { CCC_FROM_ECC_EVIDENCE, cccMainId, cccProfile } from '@/data/cccAutomation'
+import { PDPL_FROM_ECC_EVIDENCE, pdplProfile, printedSubId } from '@/data/pdplAutomation'
+import { useAuth } from '@/hooks/useAuth'
 import { tx, localizeRow } from '@/lib/i18n'
 
 // Control references on a finding. Each reference is a chip; opening one shows
 // the regulator's text and the implementation guidance, so a finding can be
 // explained against the exact clause it is evidence for.
+//
+// In a workspace that is a cloud service tenant (CCC scope set), the CCC
+// tenant controls a finding also evidences are added beside its ECC
+// references, marked as derived from the ECC control they come through. With
+// SDAIA PDPL in scope, the PDPL articles a finding also evidences are added
+// the same way.
 
 const cache = new Map()   // reference key → loaded detail
 let guidesPromise = null  // bundled reference content, loaded once
+
+let cccGuidePromise = null
+function loadCccGuide() {
+  if (!cccGuidePromise) cccGuidePromise = import('@/data/cccGuidance.json').then(m => m.default ?? m).catch(() => null)
+  return cccGuidePromise
+}
 
 function loadGuides() {
   if (!guidesPromise) {
@@ -49,13 +64,37 @@ export async function loadDetail(ref) {
       ncaCaveat: guides.nca?.sources?.nca_official?.caveat || null,
       ncaFromParent: !guides.nca?.controls?.[ref.id]?.nca_official && !!ncaNode,
     }
+  } else if (ref.type === 'ccc') {
+    const main = cccMainId(ref.id)
+    const ids = [...new Set([ref.id, main])]
+    const [{ data }, guide] = await Promise.all([
+      supabase.from('nca_ccc').select('*').in('control_id', ids),
+      loadCccGuide(),
+    ])
+    const rowsL = (data || []).map(localizeRow)
+    const row = rowsL.find(r => r.control_id === ref.id)
+    const parent = ref.id !== main ? rowsL.find(r => r.control_id === main) : null
+    const node = guide?.controls?.[ref.id] || null
+    detail = {
+      heading: row ? `${row.subdomain_id} ${row.subdomain_name}` : null,
+      role: row?.role || null,
+      text: row?.control_text || null,
+      parentText: parent?.control_text || null,
+      parentId: parent ? main : null,
+      nca: (node?.nca_official || []).filter(sec => ['guidelines', 'deliverables'].includes(sec.key)),
+      ncaSource: node?.nca_source ? guide.sources?.[node.nca_source] : null,
+      risys: (node?.risys || []).filter(sec => ['data', 'finding'].includes(sec.key)),
+    }
   } else if (ref.type === 'pdpl') {
     const { data } = await supabase.from('sdaia_pdpl')
-      .select('article_title, clause_id, clause_text')
-      .eq('regulation_part', ref.part).eq('article_id', ref.article).order('id')
+      .select('control_id, control_type, control_text, article_title')
+      .eq('subdomain_id', ref.id).order('sort_order')
+    const rows = data || []
+    const main = rows.find(r => r.control_type === 'Main Control')
     detail = {
-      heading: data?.[0] ? `${ref.article} · ${data[0].article_title} (${ref.part})` : `${ref.article} (${ref.part})`,
-      clauses: (data || []).map(c => ({ id: c.clause_id, text: c.clause_text })),
+      heading: main ? `${ref.article} · ${main.article_title} (${ref.part})` : `${ref.article} (${ref.part})`,
+      lead: main?.control_text || null,
+      clauses: rows.filter(r => r.control_type !== 'Main Control').map(c => ({ id: c.control_id, text: c.control_text })),
     }
   }
   cache.set(ref.key, detail)
@@ -63,7 +102,13 @@ export async function loadDetail(ref) {
 }
 
 export function ControlReferences({ control, compact = false }) {
-  const refs = parseControlRefs(control)
+  const { organization } = useAuth()
+  const scope = cccProfile(organization)
+  const parsed = parseControlRefs(control)
+  // CCC chips only for a workspace with CCC in scope, and derived ones only for tenants.
+  const stated = scope ? parsed : parsed.filter(r => r.type !== 'ccc')
+  const withCcc = scope?.roles.includes('CST') ? [...stated, ...deriveCccRefs(stated, CCC_FROM_ECC_EVIDENCE)] : stated
+  const refs = pdplProfile(organization) ? [...withCcc, ...derivePdplRefs(withCcc, PDPL_FROM_ECC_EVIDENCE)] : withCcc
   const [open, setOpen] = useState(null)
   if (!refs.length) return null
   const active = refs.find(r => r.key === open)
@@ -78,12 +123,17 @@ export function ControlReferences({ control, compact = false }) {
           return (
             <button key={ref.key} type="button" disabled={!linkable}
               onClick={() => setOpen(isOpen ? null : ref.key)}
-              title={linkable ? tx('Show the control text and implementation guidance') : undefined}
+              title={ref.derived
+                ? (ref.type === 'pdpl'
+                    ? tx('Also evidences this PDPL article, through ECC {{id}}', { id: ref.via })
+                    : tx('Also evidences this CCC tenant control, through ECC {{id}}', { id: ref.via }))
+                : linkable ? tx('Show the control text and implementation guidance') : undefined}
               className="inline-flex items-center gap-1"
               style={{
                 fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 6,
-                color: '#5D0F0F', background: isOpen ? '#F6EBE8' : '#fff',
-                border: `1px solid ${isOpen ? '#d9b8b1' : '#eadcd8'}`,
+                color: ref.type === 'ccc' ? '#6d28d9' : '#5D0F0F',
+                background: isOpen ? (ref.type === 'ccc' ? '#f5f3ff' : '#F6EBE8') : '#fff',
+                border: `1px ${ref.derived ? 'dashed' : 'solid'} ${ref.type === 'ccc' ? '#ddd6fe' : isOpen ? '#d9b8b1' : '#eadcd8'}`,
                 cursor: linkable ? 'pointer' : 'default',
               }}>
               <span>{ref.code}</span>
@@ -113,16 +163,73 @@ function ReferencePanel({ ref_: ref }) {
   if (error) return <div style={box}>{tx('Could not load the control text.')}</div>
   if (!detail) return <div style={box}>{tx('Loading…')}</div>
 
+  if (ref.type === 'ccc') {
+    return (
+      <div style={box}>
+        <p style={{ fontWeight: 600 }}>{tx('NCA CCC-2:2024 ·')} {ref.id}{detail.heading ? ` · ${detail.heading.replace(/^\S+\s/, '')}` : ''}</p>
+        {ref.derived && (
+          <p style={{ color: '#6b5555', marginTop: 2 }}>
+            {tx('Derived: the finding is keyed to ECC {{id}}, and on a cloud service the same evidence serves this CCC tenant control.', { id: ref.via })}
+          </p>
+        )}
+        <p style={h}>{tx('Control text')}</p>
+        {detail.parentText && (
+          <p style={{ color: '#6b5555' }}>{detail.parentId}: {detail.parentText}</p>
+        )}
+        <p style={{ fontWeight: 500, paddingInlineStart: detail.parentText ? 12 : 0 }}>
+          {detail.parentText ? `${ref.id}: ` : ''}{detail.text || tx('Control text not loaded.')}
+        </p>
+
+        {detail.risys.map(section => (
+          <div key={section.key}>
+            <p style={h}>{tx('RISYS ·')} {section.label}</p>
+            <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+              {section.items.slice(0, 6).map((it, i) => <li key={i}>{it.text}</li>)}
+            </ul>
+          </div>
+        ))}
+
+        {detail.nca.map(section => (
+          <div key={section.key}>
+            <p style={h}>{tx('NCA guide ·')} {section.label}</p>
+            <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+              {section.items.slice(0, 8).map((it, i) => (
+                <li key={i} style={{ marginInlineStart: (it.level || 0) * 16, listStyle: it.level ? 'circle' : 'disc' }}>{it.text}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {detail.nca.length > 0 && detail.ncaSource && (
+          <p style={{ fontSize: 10.5, color: '#8a7070', marginTop: 6 }}>{detail.ncaSource.version}. {detail.ncaSource.caveat}</p>
+        )}
+
+        <a href={cccControlPath(ref.id)} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 mt-2" style={{ color: '#6d28d9', fontWeight: 600 }}>{tx('Open control')} {ref.id} {tx('in RISYS (full guidance, status and evidence)')} <ExternalLink size={11} />
+        </a>
+      </div>
+    )
+  }
+
   if (ref.type === 'pdpl') {
     return (
       <div style={box}>
         <p style={{ fontWeight: 600 }}>{tx('SDAIA PDPL ·')} {detail.heading}</p>
-        {detail.clauses.length === 0 && <p style={{ color: '#8a7070' }}>{tx('Article text not loaded.')}</p>}
-        <ol style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>
-          {detail.clauses.map((c, i) => <li key={`${c.id}-${i}`} style={{ marginBottom: 4 }}>{c.text}</li>)}
-        </ol>
-        <a href={`/app/compliance/${encodeURIComponent('SDAIA PDPL')}`} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 mt-2" style={{ color: '#5D0F0F', fontWeight: 600 }}>{tx('Open SDAIA PDPL in RISYS')} <ExternalLink size={11} />
+        {ref.derived && (
+          <p style={{ color: '#6b5555', marginTop: 2 }}>
+            {tx('Derived: the finding is keyed to ECC {{id}}, and the same evidence serves this PDPL article.', { id: ref.via })}
+          </p>
+        )}
+        {!detail.lead && detail.clauses.length === 0 && <p style={{ color: '#8a7070' }}>{tx('Article text not loaded.')}</p>}
+        {detail.lead && <p style={{ marginTop: 6 }}>{detail.lead}</p>}
+        <ul style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>
+          {detail.clauses.map(c => (
+            <li key={c.id} style={{ marginBottom: 4 }}>
+              <span className="mono" style={{ color: '#5D0F0F', fontWeight: 600 }}>{printedSubId(c.id)}</span> {c.text}
+            </li>
+          ))}
+        </ul>
+        <a href={pdplControlPath(ref.id)} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 mt-2" style={{ color: '#5D0F0F', fontWeight: 600 }}>{tx('Open {{id}} in RISYS (status, evidence and the Law text)', { id: ref.code })} <ExternalLink size={11} />
         </a>
       </div>
     )

@@ -5,7 +5,7 @@ import { useAuth } from './useAuth'
 // ── Suggested risks ──────────────────────────────────────────────────────────
 //
 // RISYS raises these itself (refresh_risk_suggestions, after every scan and
-// nightly): one per NCA ECC area with open findings or failing measurements,
+// nightly): one per area (of the workspace's frameworks) with open findings or failing measurements,
 // written, scored and mapped. A person approves, edits or dismisses them; the
 // decisions run as database functions so the rules hold whatever the client.
 
