@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cloud, Check, Lock } from 'lucide-react'
+import { Cloud, Check, Lock, Landmark } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -297,6 +297,70 @@ export function PdplScopeSettings() {
   )
 }
 
+/* SAMA CSF applies as a whole to a Member Organization of SAMA (bank, insurer,
+ * finance company), so its scope is one switch. Saved through set_sama_scope(),
+ * on the same terms as the CCC and PDPL scopes. */
+export function SamaScopeSettings() {
+  const { organization, user } = useAuth()
+  const canEdit = usePermissions().isAdmin
+  const saved = !!organization?.sama_in_scope
+  const [on, setOn] = useState(saved)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  useEffect(() => { setOn(saved) }, [saved, organization?.id])
+
+  const save = async () => {
+    setSaving(true); setError(''); setDone(false)
+    const { error: err } = await supabase.rpc('set_sama_scope', { p_org: organization.id, p_in_scope: on })
+    if (err) setError(err.message || tx('Could not save the SAMA CSF scope.'))
+    else {
+      if (user?.id) await useAuthStore.getState().fetchOrganization(user.id)
+      setDone(true)
+      setTimeout(() => setDone(false), 4000)
+    }
+    setSaving(false)
+  }
+
+  return (
+    <section style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: '18px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
+        <Landmark size={16} style={{ color: '#1e40af', marginTop: 2, flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3 style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)', margin: '0 0 4px' }}>
+            {tx('SAMA Cyber Security Framework (CSF) scope')}
+          </h3>
+          <p style={{ fontSize: 12.5, color: 'var(--text-3)', lineHeight: 1.6, margin: 0, maxWidth: 820 }}>{tx(
+            'SAMA CSF applies to organisations regulated by the Saudi Central Bank: banks, insurers and finance companies. All of its 402 controls apply. Findings from your Microsoft connectors and RISYS signals are keyed to SAMA controls as they are to ECC.'
+          )}</p>
+          <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: '6px 0 0' }}>SAMA CSF 1.0</p>
+        </div>
+      </div>
+      <Tick checked={on} onChange={(e) => setOn(e.target.checked)} disabled={!canEdit}
+        title={tx('We are regulated by SAMA')} help={tx('Adds SAMA CSF to Compliance, the dashboard, evidence suggestions and findings.')} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 16 }}>
+        {canEdit && (
+          <button className="btn-primary" onClick={save} disabled={on === saved || saving}>
+            {saving ? tx('Saving…') : tx('Save scope')}
+          </button>
+        )}
+        {done && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--low)' }}>
+            <Check size={13} /> {tx('Saved. The change is in the audit log.')}
+          </span>
+        )}
+        {!canEdit && <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{tx('Only a workspace administrator can change the SAMA CSF scope.')}</span>}
+        {organization?.sama_updated_at && (
+          <span className="tnum" style={{ fontSize: 11.5, color: 'var(--text-3)', marginInlineStart: 'auto' }}>
+            {tx('Last changed')} {fmtDateTime(organization.sama_updated_at)}
+          </span>
+        )}
+      </div>
+      {error && <p className="field-error" style={{ margin: '10px 0 0' }}>{error}</p>}
+    </section>
+  )
+}
+
 export function OrganizationSettings() {
   const { organization } = useAuth()
   return (
@@ -309,6 +373,7 @@ export function OrganizationSettings() {
       </section>
       <CccScopeSettings />
       <PdplScopeSettings />
+      <SamaScopeSettings />
     </div>
   )
 }

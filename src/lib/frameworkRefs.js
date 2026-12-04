@@ -6,7 +6,7 @@
  * -------------------------------------------------------------------------- */
 
 const SHORT = { 'NCA ECC': 'ECC', 'NCA CCC': 'CCC', 'SDAIA PDPL': 'PDPL', 'SAMA CSF': 'SAMA', 'NCA DCC': 'DCC' }
-const ORDER = { 'NCA ECC': 1, 'NCA CCC': 2, 'SDAIA PDPL': 3 }
+const ORDER = { 'NCA ECC': 1, 'NCA CCC': 2, 'SDAIA PDPL': 3, 'SAMA CSF': 4 }
 
 export const fwShort = (fw) => SHORT[fw] || fw || 'ECC'
 export const fwOrder = (fw) => ORDER[fw] || 9

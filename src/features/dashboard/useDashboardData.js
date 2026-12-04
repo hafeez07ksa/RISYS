@@ -5,7 +5,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { useConnectors } from '@/hooks/useConnectors'
 import { useRiskMatrix } from '@/hooks/useRiskGate'
 import {
-  PRIMARY_FRAMEWORK_ID, CCC_FRAMEWORK_ID, PDPL_FRAMEWORK_ID, getFramework, hasCccProfile, hasPdplProfile,
+  PRIMARY_FRAMEWORK_ID, CCC_FRAMEWORK_ID, PDPL_FRAMEWORK_ID, SAMA_FRAMEWORK_ID, getFramework, hasCccProfile, hasPdplProfile, hasSamaScope,
   useFrameworkRequirements, useScopedRequirements, useComplianceStatuses, useFrameworkMappings,
   useRequirementAutomation, useReviewSchedule, usePolicyReviewSchedule, summariseReviews,
   computeFrameworkScore,
@@ -42,6 +42,7 @@ import { useMyWork } from '@/hooks/useMyWork'
 const ECC = getFramework(PRIMARY_FRAMEWORK_ID)
 const CCC = getFramework(CCC_FRAMEWORK_ID)
 const PDPL = getFramework(PDPL_FRAMEWORK_ID)
+const SAMA = getFramework(SAMA_FRAMEWORK_ID)
 const DAY = 86400000
 
 /** The score a risk carries now: residual once scored, inherent until then. */
@@ -94,6 +95,14 @@ export function useDashboardData() {
     statuses: useComplianceStatuses(pdplId),
     maps: useFrameworkMappings(pdplId),
     auto: useRequirementAutomation(pdplId),
+  }
+  // SAMA CSF, only for SAMA-regulated workspaces.
+  const samaId = hasSamaScope(organization) ? SAMA.id : null
+  const sama = {
+    reqs: useScopedRequirements(samaId),
+    statuses: useComplianceStatuses(samaId),
+    maps: useFrameworkMappings(samaId),
+    auto: useRequirementAutomation(samaId),
   }
   const reviews = useReviewSchedule()
   const policyReviewRows = usePolicyReviewSchedule()
@@ -192,6 +201,12 @@ export function useDashboardData() {
       : null),
     [pdplId, pdpl.reqs.requirements, pdpl.statuses.statuses, pdpl.maps.mappings, pdpl.maps.controls, pdpl.auto.automation],
   )
+  const samaScore = useMemo(
+    () => (samaId && sama.reqs.requirements.length
+      ? computeFrameworkScore(sama.reqs.requirements, sama.statuses.statuses, sama.maps.mappings, sama.maps.controls, SAMA, sama.auto.automation)
+      : null),
+    [samaId, sama.reqs.requirements, sama.statuses.statuses, sama.maps.mappings, sama.maps.controls, sama.auto.automation],
+  )
   const cccScore = useMemo(
     () => (cccId && ccc.reqs.requirements.length
       ? computeFrameworkScore(ccc.reqs.requirements, ccc.statuses.statuses, ccc.maps.mappings, ccc.maps.controls, CCC, ccc.auto.automation)
@@ -212,6 +227,7 @@ export function useDashboardData() {
     ecc: eccModel,
     ccc: cccScore,
     pdpl: pdplScore,
+    sama: samaScore,
     reviews: reviewSummary,
     policyReviews: policyReviewSummary,
     work,

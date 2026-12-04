@@ -1,11 +1,13 @@
-# Groq (outside KSA): synthetic and test documents only.
+# Groq. The public endpoint processes outside KSA (synthetic and test documents
+# only). With a Groq Enterprise contract, GROQ_URL points at the Saudi regional
+# endpoint; set AI_PROCESSING_REGION=ksa on ai-gateway at the same time.
 import os
 
 import httpx
 
 from ..errors import ServiceError
 
-URL = "https://api.groq.com/openai/v1/chat/completions"
+URL = os.environ.get("GROQ_URL", "https://api.groq.com/openai/v1/chat/completions")
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 
 

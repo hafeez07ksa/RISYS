@@ -18,6 +18,14 @@ export function VerdictChip({ verdict }) {
   return v ? <StatusBadge tone={v.tone} label={tx(v.label)} /> : null
 }
 
+/** Low confidence (TODO AI-2): part of the result has no verified quote, so a person looks before anything is used. */
+export function NeedsPersonChip({ confidence, reason }) {
+  if (confidence !== 'low') return null
+  return <span title={reason || tx('Part of this result has no quote RISYS could find in the source. RISYS does not act on it by itself.')}>
+    <StatusBadge tone="medium" label={tx('Needs a person')} />
+  </span>
+}
+
 export function conditionCounts(conditions = []) {
   const met = conditions.filter((c) => c.status === 'met').length
   const partly = conditions.filter((c) => c.status === 'partly').length

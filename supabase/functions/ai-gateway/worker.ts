@@ -171,12 +171,14 @@ export async function runJob(admin: SupabaseClient, job: Job, started: number): 
 }
 
 // Link the strong matches (quote found in the file) that nobody has linked or
-// dismissed yet. Possible matches stay suggestions for a person.
+// dismissed yet, when the whole suggestion is high confidence. Possible matches
+// stay suggestions for a person.
 export async function mapStrongMatches(admin: SupabaseClient, job: Job, suggestionId: string): Promise<string[]> {
   if (!suggestionId) return []
-  const { data: sug } = await admin.from('evidence_suggestions').select('id, suggestions')
+  const { data: sug } = await admin.from('evidence_suggestions').select('id, suggestions, confidence')
     .eq('id', suggestionId).eq('evidence_id', job.evidence_id).eq('org_id', job.org_id).maybeSingle()
-  if (!sug) return []
+  // Low confidence (a suggestion without a verified quote) goes to a person, never mapped (TODO AI-2).
+  if (!sug || sug.confidence !== 'high') return []
   const { data: decided } = await admin.from('evidence_suggestion_decisions').select('framework, requirement_id, decision')
     .eq('suggestion_id', sug.id)
   // A requirement someone removed or dismissed for this item before is never mapped again.
@@ -248,7 +250,7 @@ async function linksToCheck(admin: SupabaseClient, job: Job, analysisId: string)
     ? await admin.from('evidence_suggestions').select('id, file_path').in('id', sugIds)
     : { data: [] }
   const fileOf = new Map((sugs ?? []).map((x) => [x.id, x.file_path]))
-  const { data: org } = await admin.from('organizations').select('ccc_role, ccc_level, pdpl_profile').eq('id', job.org_id).maybeSingle()
+  const { data: org } = await admin.from('organizations').select('ccc_role, ccc_level, pdpl_profile, sama_in_scope').eq('id', job.org_id).maybeSingle()
   const active = new Set(activeFrameworks(org))
   const { data: checks } = analysisId
     ? await admin.from('evidence_checks').select('framework, requirement_id').eq('analysis_id', analysisId)

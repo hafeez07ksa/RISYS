@@ -1,6 +1,6 @@
-# 4 December 2026 — document versions, audit hardening, one AI evidence system
+# 4 December 2026 — document versions, audit hardening, one AI evidence system, AI features, SAMA CSF
 
-**Not yet applied to Tokyo.** Apply through the Supabase MCP in version order (120200 → 120800), then rename each file to the version the MCP applied. **Never `db push`.**
+**Not yet applied to Tokyo.** Apply through the Supabase MCP in version order (120200 → 120800, then 130000 → 150100), then rename each file to the version the MCP applied. **Never `db push`.**
 
 | Version | Name | What it does |
 |---|---|---|
@@ -13,6 +13,21 @@
 | 20261204120800 | platform_audit_actor_no_fk | `platform_audit_log.actor_id` loses its foreign key to `auth.users`. Its `on delete set null` was an update, which the append-only log refuses, so nobody who had used the console could be deleted. The ID and `actor_email` stay on the row. |
 
 Each file is idempotent. They were tested in a throwaway Supabase Postgres 17 container (pgvector 0.8.2): every file applied twice with no error, and 26 behaviour tests passed (see `AUDIT_FIXES_2026-12-04.md`, Section 5).
+
+## Later on 4 December: AI features and SAMA CSF
+
+Same rule: **not yet applied to Tokyo**. Apply them after `120800`, in this order.
+
+| Version | Name | What it does |
+|---|---|---|
+| 20261204130000 | ai_activity_and_drafts | **AI-4:** `ai_activity()` lets owners, admins and auditors see every AI request on their workspace: who asked, which feature, which model, where it was processed, tokens, outcome and the decision. `platform_get_ai_settings()` also returns where the last request ran.<br>**`ai_drafts`:** one table for AI proposals (AI-5 policy drafting, AI-6 translation, AI-9 risk analysis). ai-gateway writes it (service role); a person decides through `decide_ai_draft()`. A proposal never changes a record by itself. |
+| 20261204140000 | sama_csf_framework | **SAMA CSF 1.0 becomes an active framework**, like ECC, CCC and PDPL. All 402 controls in `sama_csf` are scored.<br>**Scope:** `organizations.sama_in_scope`, set through `set_sama_scope()` and written to `audit_log`.<br>**Wiring:** `framework_requirements_v` and `org_frameworks()` include SAMA. An ECC → SAMA crosswalk gives findings SAMA keys, and ECC signals count for the SAMA controls they evidence. |
+| 20261204150000 | ai_confidence | **AI-2:** a generated `confidence` column on `evidence_analyses`, `evidence_checks` and `evidence_suggestions`, worked out from verified quotes, so old rows get it too. `ai_drafts.confidence` is set by ai-gateway. Low confidence goes to `ai_needs_person` and is never mapped automatically (`worker.ts`). |
+| 20261204150100 | my_work_ai_queue | `my_work()` gains the "Check an AI result" items: low-confidence AI results nobody has decided on. Otherwise it is unchanged from `20261117224148`. |
+
+**Tested locally:** all four are applied to the local Supabase database (SAMA has 402 rows), and each was run a second time inside a rolled-back transaction. That second run caught one problem: `140000` added `sama_csf_control_id_key` with no existence check, so it failed when run again. It is now guarded and all four pass. They have not been through the throwaway-container behaviour tests.
+
+**Deploy them together with** the matching `ai-gateway` code (`drafts.ts`, `index.ts`, `evidence.ts`, `check.ts`, `suggest.ts`, `worker.ts`) and the web app. For AI-1, set `GROQ_URL` on risys-ai and `AI_ENDPOINT` + `AI_PROCESSING_REGION=ksa` on ai-gateway together, once Groq's Saudi endpoint is live.
 
 ## The approval rules (all in the database)
 

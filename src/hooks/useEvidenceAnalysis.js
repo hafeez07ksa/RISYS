@@ -38,12 +38,12 @@ import { useAuth } from './useAuth'
 
 const ANALYSIS_COLUMNS = 'id, evidence_id, file_path, file_name, status, doc_type, title, summary, summary_lang, doc_language, ' +
   'details, signed, is_draft, topics, quality_flags, extraction_method, pages, extracted_chars, read_partially, ' +
-  'error, requested_by, created_at'
+  'error, confidence, requested_by, created_at'
 
 const CHECK_COLUMNS = 'id, evidence_id, analysis_id, file_path, file_name, framework, requirement_id, verdict, summary, ' +
-  'summary_lang, conditions, missing, meta, requested_by, created_at'
+  'summary_lang, conditions, missing, meta, confidence, requested_by, created_at'
 
-const SUGGESTION_COLUMNS = 'id, evidence_id, analysis_id, file_path, file_name, suggestions, meta, requested_by, created_at'
+const SUGGESTION_COLUMNS = 'id, evidence_id, analysis_id, file_path, file_name, suggestions, meta, confidence, requested_by, created_at'
 
 const lang = () => (language() === 'ar' ? 'ar' : 'en')
 const checkKey = (filePath, framework, requirementId) => `${filePath}|${framework}|${requirementId}`

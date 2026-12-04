@@ -57,7 +57,7 @@ export async function handleEvidenceCheck(req: Request, body: Record<string, unk
 // Check one read file against one linked requirement. Returns the saved row (CHECK_COLUMNS).
 export async function checkFile(run: Run, evidenceId: string, filePath: string, framework: string, requirementId: string) {
   const { admin, db, orgId, log, lang } = run
-  if (!/^[A-Za-z0-9-]{1,30}$/.test(requirementId)) throw new HttpError(400, 'Invalid requirement')
+  if (!/^[A-Za-z0-9.-]{1,30}$/.test(requirementId)) throw new HttpError(400, 'Invalid requirement')
 
   const { data: item } = await db.from('evidence_items')
     .select('id, title, files, added_by').eq('id', evidenceId).eq('org_id', orgId).maybeSingle()
@@ -76,7 +76,7 @@ export async function checkFile(run: Run, evidenceId: string, filePath: string, 
   if (analysis.status !== 'done' || !analysis.extracted_text) throw new HttpError(409, 'RISYS could not read this file, so it cannot check it.')
 
   // Only frameworks this workspace works against.
-  const { data: scope } = await admin.from('organizations').select('name, ccc_role, ccc_level, pdpl_profile').eq('id', orgId).maybeSingle()
+  const { data: scope } = await admin.from('organizations').select('name, ccc_role, ccc_level, pdpl_profile, sama_in_scope').eq('id', orgId).maybeSingle()
   if (!activeFrameworks(scope).includes(framework)) throw new HttpError(400, 'This framework is not active for your workspace.')
 
   // The requirement and its conditions — from the server, never the browser.
@@ -118,7 +118,7 @@ export async function checkFile(run: Run, evidenceId: string, filePath: string, 
 }
 
 export const CHECK_COLUMNS = 'id, evidence_id, analysis_id, file_path, file_name, framework, requirement_id, verdict, summary, ' +
-  'summary_lang, conditions, missing, meta, requested_by, created_at'
+  'summary_lang, conditions, missing, meta, confidence, requested_by, created_at'
 
 // ── Conditions ──────────────────────────────────────────────────────────────
 type Entry = { d?: string[]; e?: string }

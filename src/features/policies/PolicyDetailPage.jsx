@@ -18,6 +18,8 @@ import {
   FileChip, RateBar, PolicyText, authorityLabel, shortHash,
 } from './parts'
 import { tx } from '@/lib/i18n'
+import { AiPolicyTools } from './AiPolicyTools'
+import { useAiDrafts } from '@/hooks/useAiDrafts'
 
 /* /app/policies/:id — one policy: its record and mapping, the version being
  * worked on (write → submit → approve → publish), the version history, the
@@ -261,6 +263,7 @@ function VersionText({ v }) {
       <PolicyText text={v.body_md} />
       {v.body_md_ar && <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border)' }}><PolicyText text={v.body_md_ar} rtl /></div>}
       {v.file && <div style={{ marginTop: 12 }}><FileChip file={v.file} onError={setErr} /></div>}
+      <AiUsed versionId={v.id} />
       {v.sha256 && (
         <div className="flex items-center" style={{ gap: 8, marginTop: 14, flexWrap: 'wrap', fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>
           <span>SHA-256 <code>{shortHash(v.sha256)}</code></span>
@@ -272,6 +275,19 @@ function VersionText({ v }) {
       )}
       <ErrorText>{err}</ErrorText>
     </Section>
+  )
+}
+
+/* Where this version's text came from AI (TODO AI-5, AI-6): each accepted
+ * proposal, with its request in Settings → AI. */
+function AiUsed({ versionId }) {
+  const { drafts } = useAiDrafts('policy_version', versionId)
+  const used = drafts.filter((x) => x.status === 'accepted')
+  if (!used.length) return null
+  return (
+    <p style={{ margin: '12px 0 0', fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>
+      {used.map((x) => `${x.feature === 'policy_draft' ? tx('Drafted with AI') : tx('Translated with AI')} · ${x.model} · ${fmtDateTime(x.decided_at)}`).join(' — ')}
+    </p>
   )
 }
 
@@ -298,6 +314,7 @@ function DraftEditor({ pol, v, canEdit }) {
             <input className="risys-input" value={d.change_summary} onChange={(e) => setD({ ...d, change_summary: e.target.value })} />
           </Field>
         )}
+        <AiPolicyTools pol={pol} v={v} d={d} setD={setD} />
         <Field label={tx('Policy text (English)')} help={tx('Write the policy here, or attach the approved document below — or both. The text and the file are hashed together when published.')}>
           <textarea className="risys-input" rows={16} value={d.body_md} onChange={(e) => setD({ ...d, body_md: e.target.value })} style={{ fontFamily: 'inherit', lineHeight: 1.6 }} />
         </Field>

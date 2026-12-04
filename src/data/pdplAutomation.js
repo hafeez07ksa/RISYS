@@ -145,7 +145,9 @@ export function pdplDisplayId(id) {
   return parts.length > 2 ? `${parts[0]}-${parts[1]}(${parts.slice(2).join('-')})` : String(id ?? '')
 }
 
-/** Sub-requirement id as printed in its source document: ECC/CCC 2.2.3.1, PDPL IR-23(1). */
+/** Sub-requirement id as printed in its source document: ECC/CCC 2.2.3.1, PDPL IR-23(1), SAMA 3.1.1-3a (as is). */
 export function printedSubId(id) {
-  return isPdplId(id) ? pdplDisplayId(id) : String(id ?? '').replace(/-/g, '.')
+  const s = String(id ?? '')
+  if (/^\d+\.\d+/.test(s)) return s
+  return isPdplId(s) ? pdplDisplayId(s) : s.replace(/-/g, '.')
 }

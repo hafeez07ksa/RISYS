@@ -27,12 +27,13 @@
 //   • Email addresses are removed from tool results before they reach the model.
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { serveWithCors, json, HttpError, adminClient, requireOrgRole, isUuid } from '../_shared/auth.ts'
+import { serveWithCors, json, errorResponse, HttpError, adminClient, requireOrgRole, isUuid } from '../_shared/auth.ts'
 import { handleEvidenceAnalyse } from './evidence.ts'
 import { handleEvidenceCheck } from './check.ts'
 import { handleEvidenceSuggest } from './suggest.ts'
 import { handleEvidenceWorker, mapAfterManualSuggest } from './worker.ts'
 import { handleDocuments } from './documents.ts'
+import { handleDraft } from './drafts.ts'
 
 const ALL_ROLES = ['owner', 'admin', 'risk_manager', 'compliance_officer', 'member', 'auditor', 'viewer']
 
@@ -350,6 +351,16 @@ serveWithCors(async (req) => {
   const pace = { waitedMs: 0 }
   const body = await req.json().catch(() => ({}))
 
+  // Where this gateway's model processes requests (AI settings and the AI log
+  // show it). No model call and no log row: it reads configuration only.
+  if (body?.feature === 'ai_status') {
+    try {
+      if (!isUuid(body?.org_id)) throw new HttpError(400, 'Invalid org_id')
+      await requireOrgRole(req, admin, body.org_id, ALL_ROLES)
+      return json({ provider: PROVIDER.name, model: PROVIDER.model, region: PROVIDER.region })
+    } catch (err) { return errorResponse(err, 'ai-gateway:status') }
+  }
+
   // Evidence Intelligence (phase 1): read and understand one evidence file.
   // Same door, same policy checks and the same ai_requests log; see evidence.ts.
   if (body?.feature === 'evidence_analyse') return handleEvidenceAnalyse(req, body, admin)
@@ -359,6 +370,8 @@ serveWithCors(async (req) => {
   if (body?.feature === 'evidence_suggest') return handleEvidenceSuggest(req, body, admin, mapAfterManualSuggest)
   // Background: read, map and check newly uploaded evidence (pg_cron → pg_net, internal only); see worker.ts.
   if (body?.feature === 'evidence_worker') return handleEvidenceWorker(req, admin)
+  // Proposals a person decides on: policy drafts, translations, risk analyses; see drafts.ts.
+  if (['policy_draft', 'policy_translate', 'risk_analysis'].includes(body?.feature)) return handleDraft(req, body, admin)
   // Document versions and the document assistant (risys-ai service); see documents.ts.
   if (body?.action === 'ingest' || body?.action === 'ask') return handleDocuments(req, body)
 

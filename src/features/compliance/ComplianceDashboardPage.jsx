@@ -1,7 +1,7 @@
 import { useMemo, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  RefreshCw, BookCheck, Cloud, Lock, ClipboardList, Inbox, CircleCheck, CalendarX,
+  RefreshCw, BookCheck, Cloud, Lock, Landmark, ClipboardList, Inbox, CircleCheck, CalendarX,
   AlertTriangle, Scale, FileText, ArrowUpRight, Settings2, Gauge, ListChecks,
 } from 'lucide-react'
 import { Spinner } from '@/components/ui/Spinner'
@@ -12,7 +12,7 @@ import { useReports } from '@/hooks/useReports'
 import { tx, appLocale } from '@/lib/i18n'
 import {
   PRIMARY_FRAMEWORK_ID, CCC_FRAMEWORK_ID, PDPL_FRAMEWORK_ID, getFramework,
-  hasCccProfile, hasPdplProfile,
+  hasCccProfile, hasPdplProfile, hasSamaScope, SAMA_FRAMEWORK_ID,
   useScopedRequirements, useComplianceStatuses, useFrameworkMappings,
   useRequirementAutomation, useRequirementFindings, useReviewSchedule,
   computeFrameworkScore, computeEffectiveStatus, isOverridingEvidence, hasAutomatedResult,
@@ -24,7 +24,7 @@ import '@/features/dashboard/dashboard.css'
 /* ── Compliance dashboard ─────────────────────────────────────────────────────
  *
  * One page for every framework the workspace has in scope (NCA ECC always;
- * NCA CCC and SDAIA PDPL once their scope is set in Settings → Organization).
+ * NCA CCC, SDAIA PDPL and SAMA CSF once their scope is set in Settings → Organization).
  *
  * Every number is computed with the helpers the framework pages use
  * (computeFrameworkScore, computeEffectiveStatus), on the same scoped rows,
@@ -36,6 +36,8 @@ const FW_META = {
   [PRIMARY_FRAMEWORK_ID]: { short: 'ECC', icon: BookCheck, report: 'ecc_status', reportPage: 'ecc' },
   [CCC_FRAMEWORK_ID]:     { short: 'CCC', icon: Cloud,     report: 'ccc_status', reportPage: 'ccc' },
   [PDPL_FRAMEWORK_ID]:    { short: 'PDPL', icon: Lock,     report: 'pdpl_status', reportPage: 'pdpl' },
+  // No SAMA status report yet: the framework page and its export cover it.
+  [SAMA_FRAMEWORK_ID]:    { short: 'SAMA', icon: Landmark, report: null, reportPage: null },
 }
 
 const fwHref = (id, req) =>
@@ -128,7 +130,9 @@ export function ComplianceDashboardPage() {
   const ecc = useFrameworkData(PRIMARY_FRAMEWORK_ID, true)
   const ccc = useFrameworkData(CCC_FRAMEWORK_ID, cccOn)
   const pdpl = useFrameworkData(PDPL_FRAMEWORK_ID, pdplOn)
-  const frameworks = [ecc, ccc, pdpl]
+  const sama = useFrameworkData(SAMA_FRAMEWORK_ID, hasSamaScope(organization))
+  // SAMA is for SAMA-regulated workspaces only: no "set the scope" card for everyone else.
+  const frameworks = [ecc, ccc, pdpl, ...(sama.active ? [sama] : [])]
   const live = frameworks.filter(f => f.model)
 
   const reviews = useReviewSchedule()
@@ -262,8 +266,8 @@ function FrameworkCard({ data, runs }) {
       <p className="db-footnote">
         {tx('{{n}} measured by connectors', { n: o.automatedWithResult })}
         {o.na > 0 && ` · ${tx('{{n}} not applicable', { n: o.na })}`}
-        {' · '}
-        {last
+        {meta.report && ' · '}
+        {!meta.report ? null : last
           ? <Link to={`/app/reports/${meta.reportPage}`} className="db-link" style={{ display: 'inline' }}>{tx('Last report {{d}}', { d: fmtDate(last.generated_at) })}</Link>
           : <Link to={`/app/reports/${meta.reportPage}`} className="db-link" style={{ display: 'inline' }}>{tx('No report yet')}</Link>}
       </p>
@@ -570,7 +574,7 @@ function StatusReports({ frameworks, runs, canGenerate }) {
             </tr>
           </thead>
           <tbody>
-            {frameworks.map(f => {
+            {frameworks.filter(f => FW_META[f.id].report).map(f => {
               const meta = FW_META[f.id]
               const mine = runs.filter(r => r.report_type === meta.report && r.status !== 'failed')
               const last = mine[0]

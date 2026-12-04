@@ -236,7 +236,7 @@ export async function enforceAiPolicy(admin: SupabaseClient, orgId: string, log:
 // Columns the page needs (never the full extracted text).
 export const PUBLIC_COLUMNS = 'id, evidence_id, file_path, file_name, file_sha256, status, doc_type, title, summary, summary_lang, ' +
   'doc_language, details, signed, is_draft, topics, quality_flags, extraction_method, pages, extracted_chars, ' +
-  'read_partially, error, model, processing_region, requested_by, created_at'
+  'read_partially, error, confidence, model, processing_region, requested_by, created_at'
 
 async function saveUnreadable(admin: SupabaseClient, a: {
   orgId: string; evidenceId: string; file: Record<string, unknown>; sha256?: string; userId: string | null; reason: string

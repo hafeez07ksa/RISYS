@@ -36,7 +36,7 @@ const MAX_COMPLETION_TOKENS = 1600
 
 type Entry = { d?: string[]; e?: string }
 const TABLE = (CONDITIONS as { frameworks: Record<string, Record<string, Entry>> }).frameworks
-const SHORT_NAMES: Record<string, string> = { 'NCA ECC': 'ECC', 'NCA CCC': 'CCC', 'SDAIA PDPL': 'PDPL' }
+const SHORT_NAMES: Record<string, string> = { 'NCA ECC': 'ECC', 'NCA CCC': 'CCC', 'SDAIA PDPL': 'PDPL', 'SAMA CSF': 'SAMA' }
 const SHORT = new Proxy(SHORT_NAMES, { get: (o, k: string) => o[k] ?? k })
 
 export type ReqRow = {
@@ -93,7 +93,7 @@ export async function suggestFor(run: Run, evidenceId: string, filePath: string)
 
   // Scope: the frameworks and requirements this workspace works against.
   const { data: org } = await admin.from('organizations')
-    .select('name, ccc_role, ccc_level, pdpl_profile').eq('id', orgId).maybeSingle()
+    .select('name, ccc_role, ccc_level, pdpl_profile, sama_in_scope').eq('id', orgId).maybeSingle()
   const frameworks = activeFrameworks(org)
   const { data: rows } = await admin.from('framework_requirements_v')
     .select('framework, requirement_id, requirement_text, subdomain_name, domain_name, parent_requirement_id')
@@ -130,7 +130,7 @@ export async function suggestFor(run: Run, evidenceId: string, filePath: string)
   })
 }
 
-export const SUGGESTION_COLUMNS = 'id, evidence_id, analysis_id, file_path, file_name, suggestions, meta, requested_by, created_at'
+export const SUGGESTION_COLUMNS = 'id, evidence_id, analysis_id, file_path, file_name, suggestions, meta, confidence, requested_by, created_at'
 
 async function save(admin: SupabaseClient, a: {
   orgId: string; evidenceId: string; analysisId: string; file: Record<string, unknown>; filePath: string; lang: string
@@ -147,7 +147,7 @@ async function save(admin: SupabaseClient, a: {
 }
 
 // ── Scope ───────────────────────────────────────────────────────────────────
-type Org = { ccc_role?: string | null; ccc_level?: number | null; pdpl_profile?: unknown } | null
+type Org = { ccc_role?: string | null; ccc_level?: number | null; pdpl_profile?: unknown; sama_in_scope?: boolean | null } | null
 // The frameworks a workspace works against. Mirrors activeFrameworksFor() in
 // src/hooks/useCompliance.js and org_frameworks() in the database (suggested
 // risks); keep the three in step. THE one place to change when a framework is added
@@ -160,6 +160,7 @@ export function activeFrameworks(org: Org): string[] {
   const level = Number(org?.ccc_level)
   if (['cst', 'csp', 'both'].includes(String(org?.ccc_role)) && level >= 1 && level <= 4) out.push('NCA CCC')
   if (org?.pdpl_profile && typeof org.pdpl_profile === 'object') out.push('SDAIA PDPL')
+  if (org?.sama_in_scope === true) out.push('SAMA CSF')
   return out
 }
 export function isApplicable(r: ReqRow, org: Org): boolean {

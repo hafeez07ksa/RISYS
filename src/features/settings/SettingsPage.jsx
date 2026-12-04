@@ -5,6 +5,7 @@ import { MembersSettings } from './MembersSettings'
 import { NotificationSettings } from './NotificationSettings'
 import { OrganizationSettings } from './OrganizationSettings'
 import { BusinessUnitsSettings } from './BusinessUnitsSettings'
+import { AiSettings } from './AiSettings'
 import { useAuth } from '@/hooks/useAuth'
 import clsx from 'clsx'
 import { tx } from '@/lib/i18n'
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'units',        label: tx('Business units') },
   { id: 'members',      label: tx('Members') },
   { id: 'notifications',label: tx('Notifications') },
+  { id: 'ai',           label: tx('AI') },
 ]
 
 export function SettingsPage() {
@@ -37,6 +39,7 @@ export function SettingsPage() {
     units:         <BusinessUnitsSettings />,
     members:       <MembersSettings />,
     notifications: <NotificationSettings />,
+    ai:            <AiSettings />,
   }
 
   return (

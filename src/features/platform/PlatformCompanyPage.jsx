@@ -408,10 +408,10 @@ function AskRisysCard({ orgId, orgName, suspended }) {
                   </span>
                 </div>
               )}
-              {mode === 'in_kingdom' && (
+              {mode === 'in_kingdom' && ai?.last_region !== 'ksa' && (
                 <div className="pc-banner pc-banner--amber" style={{ margin: 0 }}>
                   <Lock size={15} style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>No in-Kingdom model is configured yet, so every question will be refused until one is (OCI Generative AI, Riyadh).</span>
+                  <span>No request has been processed in the Kingdom yet. Until ai-gateway has AI_PROCESSING_REGION=ksa (Groq's Saudi endpoint), every request is refused.</span>
                 </div>
               )}
 
@@ -447,6 +447,7 @@ function AskRisysCard({ orgId, orgName, suspended }) {
                 <dt>Questions today</dt><dd className="tnum">{ai?.requests_today ?? 0} of {ai?.daily_request_limit ?? 0}</dd>
                 <dt>Last 30 days</dt><dd className="tnum">{plural(ai?.requests_30d ?? 0, 'question')} · {plural(ai?.people_30d ?? 0, 'person', 'people')}</dd>
                 <dt>Refused or limited</dt><dd className="tnum">{ai?.refused_30d ?? 0} in 30 days</dd>
+                <dt>Processed in</dt><dd>{ai?.last_region === 'ksa' ? 'Saudi Arabia' : ai?.last_region ? 'Outside Saudi Arabia' : '—'}</dd>
                 <dt>Last used</dt><dd>{ai?.last_request_at ? ago(ai.last_request_at) : 'never'}</dd>
                 <dt>Changed</dt><dd>{ai?.updated_at ? `${ago(ai.updated_at)}${ai.updated_by_email ? ` by ${ai.updated_by_email}` : ''}` : 'never'}</dd>
               </dl>

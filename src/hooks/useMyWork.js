@@ -30,6 +30,8 @@ export const WORK_KINDS = {
   risk_assessment:    { label: 'Assess a risk',            group: 'Risks' },
   acceptance_review:  { label: 'Management review of an acceptance', group: 'Risks' },
   acceptance_decision:{ label: 'Decide a risk acceptance', group: 'Risks' },
+  // Low-confidence AI results nobody has decided on (TODO AI-2).
+  ai_needs_person:    { label: 'Check an AI result',      group: 'AI' },
 }
 
 export function useMyWork() {

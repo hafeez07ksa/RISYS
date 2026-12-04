@@ -318,13 +318,16 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
   const outOfPdplScope = isPdpl && !!req && req.is_requirement && !pdplScope
   const applicability = scopedReq?._applicability || null
 
+  // ECC/CCC/PDPL: a subcontrol's parent is its id less the last number
+  // (2-2-3-1 → 2-2-3). SAMA sub-controls (3.1.1-3a) have no parent row.
+  const parentOf = (id) => (/^\d+\.\d+/.test(String(id)) ? null : String(id).replace(/-[0-9]+$/, ''))
   const children = useMemo(
     () => requirements
-      .filter(r => isSubControl(r) && String(r[idKey]).replace(/-[0-9]+$/, '') === requirementId)
+      .filter(r => isSubControl(r) && parentOf(r[idKey]) === requirementId)
       .sort((a, b) => String(a[idKey]).localeCompare(String(b[idKey]), undefined, { numeric: true })),
     [requirements, requirementId, idKey]
   )
-  const parentId = isSubControl(req || {}) ? requirementId.replace(/-[0-9]+$/, '') : null
+  const parentId = isSubControl(req || {}) ? parentOf(requirementId) : null
 
   const statusRow = statuses[requirementId]
   const auto      = automation[requirementId]
@@ -481,7 +484,7 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                 }}>{tx(req.regulation_part)}</span>
               )}
 
-              {isSubControl(req) && (
+              {isSubControl(req) && parentId && (
                 <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>{tx('Subcontrol of')} <span className="mono">{parentId}</span>
                 </span>
               )}

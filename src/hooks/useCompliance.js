@@ -37,6 +37,8 @@ export const FRAMEWORKS = [
     textKey: 'control_text',
     groupBy: 'subdomain',        // SAMA CSF groups by subdomain (3.1.1, 3.1.2 etc.)
     scoreAllControls: true,      // Score every row, not just Main Controls
+    // In scope when a workspace admin says the organisation is regulated by
+    // SAMA (Settings → Organization). All 402 controls apply.
   },
   {
     id: 'SDAIA PDPL',
@@ -137,7 +139,8 @@ export const getFramework = (id) => FRAMEWORKS.find(f => f.id === id)
 export const PRIMARY_FRAMEWORK_ID = 'NCA ECC'
 export const CCC_FRAMEWORK_ID = 'NCA CCC'
 export const PDPL_FRAMEWORK_ID = 'SDAIA PDPL'
-export const IMPLEMENTED_FRAMEWORK_IDS = [PRIMARY_FRAMEWORK_ID, CCC_FRAMEWORK_ID, PDPL_FRAMEWORK_ID]
+export const SAMA_FRAMEWORK_ID = 'SAMA CSF'
+export const IMPLEMENTED_FRAMEWORK_IDS = [PRIMARY_FRAMEWORK_ID, CCC_FRAMEWORK_ID, PDPL_FRAMEWORK_ID, SAMA_FRAMEWORK_ID]
 
 export const PRIMARY_FRAMEWORKS   = FRAMEWORKS.filter(f => f.id === PRIMARY_FRAMEWORK_ID)
 export const SECONDARY_FRAMEWORKS = FRAMEWORKS.filter(f => !IMPLEMENTED_FRAMEWORK_IDS.includes(f.id))
@@ -156,17 +159,21 @@ export function hasPdplProfile(organization) {
   return !!pdplProfile(organization)
 }
 
-/** The frameworks this workspace works against: ECC, plus CCC and PDPL once each has a profile.
+/** True when the workspace is regulated by SAMA. */
+export const hasSamaScope = (organization) => organization?.sama_in_scope === true
+
+/** The frameworks this workspace works against: ECC, plus CCC, PDPL and SAMA once each is in scope.
  *  Mirrored by org_frameworks() in the database and activeFrameworks() in ai-gateway — keep the three in step. */
 export function activeFrameworksFor(organization) {
   return FRAMEWORKS.filter(f =>
     f.id === PRIMARY_FRAMEWORK_ID
     || (f.id === CCC_FRAMEWORK_ID && hasCccProfile(organization))
-    || (f.id === PDPL_FRAMEWORK_ID && hasPdplProfile(organization)))
+    || (f.id === PDPL_FRAMEWORK_ID && hasPdplProfile(organization))
+    || (f.id === SAMA_FRAMEWORK_ID && hasSamaScope(organization)))
 }
 
-/** Short label for a framework in pickers: ECC, CCC, PDPL. */
-export const FRAMEWORK_SHORT = { 'NCA ECC': 'ECC', 'NCA CCC': 'CCC', 'SDAIA PDPL': 'PDPL' }
+/** Short label for a framework in pickers: ECC, CCC, PDPL, SAMA. */
+export const FRAMEWORK_SHORT = { 'NCA ECC': 'ECC', 'NCA CCC': 'CCC', 'SDAIA PDPL': 'PDPL', 'SAMA CSF': 'SAMA' }
 
 /**
  * framework_requirements_v rows a workspace can link to: the active
@@ -740,9 +747,18 @@ const idSegment = (s) => {
   return /^[A-Za-z]$/.test(s) ? s.toUpperCase().charCodeAt(0) / 1000 : NaN
 }
 
+// SAMA ids are dotted with a lettered tail (3.1.1-3a, 3.3.5-4f1a): split them
+// into numbers and letters, so 3.1.1-2 < 3.1.1-3a < 3.1.1-3b < 3.1.1-10.
+const idSegments = (id) => {
+  const s = String(id ?? '')
+  return /^\d+\.\d+/.test(s)
+    ? (s.match(/\d+|[a-z]/gi) || []).map(idSegment)
+    : s.split('-').map(idSegment)
+}
+
 export function compareRequirementIds(a, b) {
-  const pa = String(a ?? '').split('-').map(idSegment)
-  const pb = String(b ?? '').split('-').map(idSegment)
+  const pa = idSegments(a)
+  const pb = idSegments(b)
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const x = Number.isFinite(pa[i]) ? pa[i] : -1
     const y = Number.isFinite(pb[i]) ? pb[i] : -1

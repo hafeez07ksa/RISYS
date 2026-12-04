@@ -12,7 +12,7 @@ import { useEvidenceItemJobs, queueEvidenceAi, LIVE } from '@/hooks/useEvidenceA
 import { FRAMEWORK_SHORT, STATUS_CONFIG } from '@/hooks/useCompliance'
 import { InlineConfirm } from '@/components/ui/InlineConfirm'
 import { tx, language } from '@/lib/i18n'
-import { VerdictChip, ConditionCount, MappedByRisys } from './verdicts'
+import { VerdictChip, ConditionCount, MappedByRisys, NeedsPersonChip } from './verdicts'
 
 /* ── Evidence insight (Evidence Intelligence) ────────────────────────────────
  *
@@ -385,6 +385,8 @@ function SuggestionsBlock({ file, sug, decisions, reqLinks, busy, background, di
         )}
       {sug && !busy && (
         <div style={{ marginTop: 8 }}>
+          {sug.confidence === 'low' && <div style={{ marginBottom: 6 }}><NeedsPersonChip confidence="low"
+            reason={tx('A suggested requirement has no quote from the file, so RISYS mapped none of these by itself.')} /></div>}
           <Footer parts={[
             `${tx('Suggested')} ${relTime(sug.created_at)} · ${personName(members, sug.requested_by)}`,
             tx('Only requirements in your workspace’s frameworks are suggested. RISYS maps strong matches itself; possible matches wait for someone to link them. The reviewer checks every mapping before accepting the evidence.'),
@@ -457,6 +459,7 @@ function CheckRow({ link, req, c, decisions, busy, disabled, canRun, canReview, 
           : c ? <>
             <VerdictChip verdict={c.verdict} />
             <ConditionCount conditions={c.conditions} />
+            <NeedsPersonChip confidence={c.confidence} />
           </> : <span style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>{tx('Not checked yet')}</span>}
         {canRun && (
           <button className="btn-ghost" disabled={disabled} onClick={async () => { await onCheck(); setOpen(true) }} style={{ padding: '3px 9px' }}>

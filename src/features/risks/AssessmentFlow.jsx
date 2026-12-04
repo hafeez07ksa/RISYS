@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react'
 import { LeaveGuardRegion } from '@/components/layout/LeaveGuard'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ArrowLeft, Plus, Trash2, ShieldCheck, ShieldAlert, AlertTriangle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { getDraft, decideDraft } from '@/hooks/useAiDrafts'
 import { Stepper } from '@/components/ui/Stepper'
 import { SelectField } from '@/components/ui/Combobox'
 import { Spinner } from '@/components/ui/Spinner'
@@ -122,7 +123,7 @@ function initialStep(risk) {
   return statementDone && inherentDone && pastAdmission ? 3 : 0
 }
 
-export function AssessmentFlow({ risk, onClose, onSaved }) {
+export function AssessmentFlow({ risk, onClose, onSaved, aiDraft = null }) {
   const [step, setStep] = useState(() => initialStep(risk))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -132,16 +133,21 @@ export function AssessmentFlow({ risk, onClose, onSaved }) {
   const { controls, allControls, mappings, linkControl, updateMapping, unlinkControl } = useRiskControls(risk.id)
   const { saveScore, matrix } = useRiskScoring(risk, onSaved)
 
+  // A RISYS risk analysis (TODO AI-9) fills the statement and the inherent
+  // score; the owner edits them here and the proposal counts as accepted once
+  // the inherent score is saved.
+  const ai = aiDraft?.content
   const [statement, setStatement] = useState({
-    cause: risk.cause || '',
-    event: risk.event || '',
-    impact_statement: risk.impact_statement || '',
+    cause: ai?.cause?.text || risk.cause || '',
+    event: ai?.event?.text || risk.event || '',
+    impact_statement: ai?.consequence?.text || risk.impact_statement || '',
   })
   const [inherent, setInherent] = useState({
-    l: risk.inherent_likelihood || 3,
-    i: risk.inherent_impact || 3,
-    justification: '',
+    l: ai?.likelihood?.value || risk.inherent_likelihood || 3,
+    i: ai?.impact?.value || risk.inherent_impact || 3,
+    justification: ai ? [ai.likelihood?.reason, ai.impact?.reason].filter(Boolean).join(' ') : '',
   })
+  const [aiDecided, setAiDecided] = useState(false)
   const [residual, setResidual] = useState({
     l: risk.residual_likelihood || risk.inherent_likelihood || 3,
     i: risk.residual_impact || risk.inherent_impact || 3,
@@ -188,6 +194,7 @@ export function AssessmentFlow({ risk, onClose, onSaved }) {
       }
       if (step === 1) {
         await saveScore('inherent', { likelihood: inherent.l, impact: inherent.i, justification: inherent.justification })
+        if (aiDraft && !aiDecided) { await decideDraft(aiDraft.id, 'accepted').catch(() => {}); setAiDecided(true) }
       }
       if (step === 3) {
         const v = await saveScore('residual', { likelihood: residual.l, impact: residual.i, justification: residual.justification })
@@ -233,6 +240,13 @@ export function AssessmentFlow({ risk, onClose, onSaved }) {
         <div className="flex-1 overflow-y-auto" style={{ padding: 'var(--s-5) var(--gutter)' }}>
           <div style={{ maxWidth: 760 }}>
 
+          {ai && (
+            <p style={{ margin: '0 0 14px', padding: '8px 12px', borderRadius: 'var(--r)', background: 'var(--bg-2)', border: '1px solid var(--border)', fontSize: 'var(--t-sm)', color: 'var(--text-2)' }}>
+              {aiDraft.confidence === 'low'
+                ? tx('Filled in from a RISYS analysis that is not fully backed by its sources. Check every part before you save.')
+                : tx('Filled in from a RISYS analysis. Check and edit every part: you decide what is saved.')}
+            </p>
+          )}
           {/* ── 1. Statement ─────────────────────────────────────────── */}
           {step === 0 && (
             <>
@@ -515,14 +529,24 @@ export function AssessmentFlow({ risk, onClose, onSaved }) {
 export function AssessmentPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const aiId = params.get('ai')
   const [risk, setRisk] = useState(null)
+  const [aiDraft, setAiDraft] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!id) return
-    supabase.from('risks').select('*').eq('id', id).single()
-      .then(({ data }) => { setRisk(data); setLoading(false) })
-  }, [id])
+    Promise.all([
+      supabase.from('risks').select('*').eq('id', id).single(),
+      aiId ? getDraft(aiId) : null,
+    ]).then(([{ data }, draft]) => {
+      setRisk(data)
+      // Only an undecided analysis of this risk.
+      setAiDraft(draft && draft.target_id === id && draft.feature === 'risk_analysis' && draft.status === 'proposed' ? draft : null)
+      setLoading(false)
+    })
+  }, [id, aiId])
 
   if (loading) {
     return <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}><Spinner /></div>
@@ -542,6 +566,7 @@ export function AssessmentPage() {
     <LeaveGuardRegion style={{ height: '100%' }}>
       <AssessmentFlow
         risk={risk}
+        aiDraft={aiDraft}
         onClose={() => navigate(`/app/risks/${id}`)}
         onSaved={() => supabase.from('risks').select('*').eq('id', id).single().then(({ data }) => data && setRisk(data))}
       />
