@@ -3,9 +3,8 @@
 --
 -- A new upload of the same document never overwrites the old one: it becomes a
 -- new version and the previous version is marked superseded. Old versions keep
--- their chunks, so an approved review stays provable against the exact bytes it
--- approved (evidence_reviews.document_sha256 = document_versions.sha256), and the
--- assistant can say what changed between versions.
+-- their chunks (and their SHA-256), so the assistant can say what changed between
+-- versions.
 --
 -- Members read their organisation's rows under RLS. Nothing is written by
 -- clients: ai-gateway writes through add_document_version() with the service
@@ -178,28 +177,3 @@ $$;
 
 revoke execute on function public.match_document_chunks(uuid, extensions.vector, integer, boolean) from public, anon;
 grant execute on function public.match_document_chunks(uuid, extensions.vector, integer, boolean) to authenticated;
-
--- ============================================================
--- Approved reviews whose document has since had a new version: review again.
--- ============================================================
-
-create or replace view public.stale_evidence_reviews with (security_invoker = true) as
-select r.id            as review_id,
-       r.org_id,
-       r.framework,
-       r.requirement_id,
-       d.id            as document_id,
-       d.title         as document_title,
-       v.version_no    as reviewed_version,
-       cur.version_no  as current_version,
-       cur.uploaded_at as current_uploaded_at
-  from evidence_reviews r
-  join document_versions v   on v.org_id = r.org_id and v.sha256 = r.document_sha256 and v.superseded_at is not null
-  join documents d           on d.id = v.document_id
-  join document_versions cur on cur.document_id = v.document_id and cur.superseded_at is null
- where r.status = 'approved'
-   and not exists (  -- the current version itself was approved later
-         select 1 from evidence_reviews r2
-          where r2.org_id = r.org_id and r2.document_sha256 = cur.sha256 and r2.status = 'approved');
-
-grant select on public.stale_evidence_reviews to authenticated;

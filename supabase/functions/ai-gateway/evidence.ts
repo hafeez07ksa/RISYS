@@ -14,7 +14,7 @@
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { json, HttpError, requireOrgRole, isUuid } from '../_shared/auth.ts'
-import { extractFile, normaliseForMatch, quoteFound, MAX_FILE_BYTES, type Extracted } from './extract.ts'
+import { extractFile, ocrScannedPdf, normaliseForMatch, quoteFound, MAX_FILE_BYTES, type Extracted } from './extract.ts'
 
 export const ALL_ROLES = ['owner', 'admin', 'risk_manager', 'compliance_officer', 'member', 'auditor', 'viewer']
 // Roles that may ask for an analysis of any item; others only of items they added.
@@ -157,7 +157,10 @@ export async function analyseFile(run: Run, evidenceId: string, filePath: string
   const bytes = new Uint8Array(await blob.arrayBuffer())
   const sha256 = await sha256Hex(bytes)
 
-  const extracted = await extractFile(bytes, String(file.name ?? filePath))
+  let extracted = await extractFile(bytes, String(file.name ?? filePath))
+  if (extracted.kind === 'unreadable' && extracted.reason === 'scanned_pdf') {
+    extracted = await ocrScannedPdf(bytes, String(file.name ?? filePath)) ?? extracted
+  }
   if (extracted.kind === 'unreadable') {
     return await saveUnreadable(admin, { orgId, evidenceId, file, sha256, userId: run.userId, reason: extracted.reason })
   }

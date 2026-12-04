@@ -5,20 +5,17 @@ import binascii
 import hmac
 import logging
 import os
-import time
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from . import agent, chunking, embed
-from . import review as reviewer
 from .errors import ServiceError
 from .extract import extract
 from .providers import PROVIDERS
 from .schemas import (AgentRequest, AgentResponse, ChunkRequest, ChunkResponse, Document, EmbedRequest,
-                      EmbedResponse, ErrorBody, RerankRequest, RerankResponse, ReviewRequest,
-                      ReviewResponse)
+                      EmbedResponse, ErrorBody, ExtractRequest, ExtractResponse, RerankRequest, RerankResponse)
 
 MAX_BYTES = int(os.environ.get("MAX_FILE_MB", "10")) * 1024 * 1024
 
@@ -83,18 +80,12 @@ def _read(doc: Document) -> list[tuple[int | None, str]]:
     return extract(_bytes(doc), doc.name, doc.mime_type)
 
 
-@app.post("/v1/evidence-review", response_model=ReviewResponse, responses=ERRORS)
-def evidence_review(req: ReviewRequest, request: Request):
-    started, status = time.monotonic(), 200
-    try:
-        return reviewer.review(req, _read(req.document), PROVIDERS[req.provider])
-    except ServiceError as e:
-        status = e.status
-        raise
-    finally:
-        log.info("evidence-review request=%s header_id=%s status=%s ms=%d",
-                 req.request_id, request.headers.get("x-request-id", "-"), status,
-                 (time.monotonic() - started) * 1000)
+@app.post("/v1/extract", response_model=ExtractResponse, responses=ERRORS)
+def extract_text(req: ExtractRequest):
+    """Text per page; PDF pages without a text layer are OCR'd (English + Arabic). Nothing is kept here."""
+    pages = _read(req.document)
+    log.info("extract request=%s pages=%d", req.request_id, len(pages))
+    return ExtractResponse(pages=[{"page": p, "text": t} for p, t in pages])
 
 
 @app.post("/v1/chunks", response_model=ChunkResponse, responses=ERRORS)

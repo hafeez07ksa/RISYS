@@ -118,6 +118,8 @@ export function EvidenceDetailPage() {
       {ASK_RISYS_ENABLED && aiOn && (i.files || []).length > 0 && (
         <EvidenceInsight item={i} members={members} requirements={reqs} canAnalyse={ANALYSE_ROLES.includes(perms.role) || mine}
           canReview={perms.isComplianceWriter || perms.isAuditor}
+          canApproveStatus={perms.isComplianceWriter && !mine && i.review_status === 'accepted' && !i.superseded_by && !fromPolicy}
+          me={user?.id}
           canLink={canLink && !fromPolicy}
           onLink={(framework, requirement_id) => ev.addLink({ framework, requirement_id })}
           onLinksChanged={ev.refetch} />

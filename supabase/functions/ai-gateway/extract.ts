@@ -15,9 +15,10 @@
 
 import { extractText, getDocumentProxy } from 'npm:unpdf@1.4.0'
 import { unzipSync, strFromU8 } from 'npm:fflate@0.8.2'
+import { callRisysAi, risysAiConfigured } from '../_shared/risysAi.ts'
 
 export type Extracted =
-  | { kind: 'text'; method: 'pdf_text' | 'docx' | 'xlsx' | 'text'; text: string; pages: number | null }
+  | { kind: 'text'; method: 'pdf_text' | 'docx' | 'xlsx' | 'text' | 'ocr'; text: string; pages: number | null }
   | { kind: 'image'; method: 'vision'; mime: string; base64: string }
   | { kind: 'unreadable'; reason: UnreadableReason }
 
@@ -201,6 +202,26 @@ function safeChar(n: number): string {
 function tidy(s: string): string {
   return s.replace(/\r\n?/g, '\n').replace(/[  ]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }
+// Scanned PDFs: the AI service (ai-service, RISYS_AI_URL) reads them with OCR in English
+// and Arabic. Not configured, or it fails: null, and the file stays unreadable as before.
+export async function ocrScannedPdf(bytes: Uint8Array, name: string): Promise<Extracted | null> {
+  if (!risysAiConfigured()) return null
+  try {
+    const id = crypto.randomUUID()
+    const out = await callRisysAi('/v1/extract', {
+      request_id: id, document: { name, mime_type: 'application/pdf', content_base64: toBase64(bytes) },
+    }, id)
+    const pages: { text?: string }[] = Array.isArray(out?.pages) ? out.pages : []
+    // Same page markers as the text-layer path, so findings can say which page.
+    const text = pages.map((p, i) => (pages.length > 1 ? `[Page ${i + 1}]\n` : '') + (p?.text ?? '').trim())
+      .join('\n\n').trim()
+    return text ? { kind: 'text', method: 'ocr', text: text.slice(0, MAX_STORED_CHARS), pages: pages.length } : null
+  } catch (err) {
+    console.warn('[ai-gateway:extract] OCR failed:', (err as Error)?.message)
+    return null
+  }
+}
+
 function toBase64(bytes: Uint8Array): string {
   let bin = ''
   const CHUNK = 0x8000

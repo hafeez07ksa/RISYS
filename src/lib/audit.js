@@ -76,8 +76,8 @@ export const AUDIT = {
   // Findings → actions
   FINDING_RISK:       'finding.escalated_to_risk',
   FINDING_INCIDENT:   'finding.escalated_to_incident',
-  // AI evidence review — written server-side (edge function and decide_evidence_review)
-  EVIDENCE_REVIEW_DRAFTED:  'evidence_review.drafted',
-  EVIDENCE_REVIEW_APPROVED: 'evidence_review.approved',
-  EVIDENCE_REVIEW_REJECTED: 'evidence_review.rejected',
+  // Written server-side: approve_evidence_check() and the ai-gateway document actions
+  EVIDENCE_CHECK_STATUS_APPROVED: 'evidence_check.status_approved',
+  DOCUMENT_VERSION_ADDED:         'document.version_added',
+  DOCUMENT_ASK:                   'ai.ask',
 }

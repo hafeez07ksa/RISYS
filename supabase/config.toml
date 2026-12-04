@@ -40,12 +40,8 @@ verify_jwt = true
 [functions.m365-debug]
 verify_jwt = true
 
-# AI evidence review: risk-manager check in code; it only ever writes a draft.
-[functions.evidence-review]
-verify_jwt = true
-
 # Ask RISYS (AI phase 0). Called from the browser with the session JWT;
 # the function also checks org membership, ai_settings and the daily limit.
-# Also document versions (ingest) and the document assistant (ask); role checks in code.
+# Also Evidence Intelligence, document versions (ingest) and the document assistant (ask).
 [functions.ai-gateway]
 verify_jwt = true

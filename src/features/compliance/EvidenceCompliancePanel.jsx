@@ -105,9 +105,11 @@ export function EvidenceCompliancePanel({
 
   // The last submission seeds the form only when it was made with this same checklist.
   // A published policy also records evidence here (answers.source = 'policy'); it is
-  // not a checklist answer, so it never seeds the form.
+  // not a checklist answer, so it never seeds the form. Nor does library evidence whose
+  // RISYS check a second person approved (answers.source = 'library').
   const fromPolicy = latest?.answers?.source === 'policy'
-  const latestForMode = latest && !fromPolicy && (latest.answers?.__mode || 'manual') === mode ? latest : null
+  const fromLibrary = latest?.answers?.source === 'library'
+  const latestForMode = latest && !fromPolicy && !fromLibrary && (latest.answers?.__mode || 'manual') === mode ? latest : null
 
   // Seed once: an unsaved draft wins, otherwise the last submission, so re-complying starts from the record.
   useEffect(() => {
@@ -231,6 +233,8 @@ export function EvidenceCompliancePanel({
     } else if (evidenced) {
       const byline = fromPolicy
         ? `${tx('Evidenced by the published policy')} ${latest.answers?.title || ''} · ${tx('approved by')} ${nameOf(latest.answers?.approver_id)}`
+        : fromLibrary
+        ? `${tx('Evidenced by library item')} ${latest.answers?.title || ''} · ${tx('checked by RISYS, approved by')} ${nameOf(latest.answers?.approver_id)}`
         : latest
         ? `Evidenced ${formatDate(latest.submitted_at)} by ${nameOf(latest.answers?.reviewer) || nameOf(latest.submitted_by)}`
         : 'Evidence on record'

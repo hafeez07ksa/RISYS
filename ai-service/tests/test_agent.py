@@ -52,14 +52,23 @@ def test_first_step_asks_for_a_tool(client, monkeypatch):
 
 def test_answer_with_verified_citation(client, monkeypatch):
     seen = model_says(monkeypatch, json.dumps({"answer": "90 days.", "citations": [
-        {"id": "chunk-1", "quote": "Backups are kept for 90 days"},
-        {"id": "chunk-1", "quote": "kept for 10 years"},          # not in the text: dropped
-        {"id": "chunk-9", "quote": "Backups are kept for 90 days"}]}))  # unknown id: dropped
+        {"id": "chunk-1", "quote": "Backups are kept for 90 days"}]}))
     out = ask(client, [search_step()]).json()
     assert out["action"] == "answer" and out["grounded"] is True
     assert out["citations"] == [{"id": "chunk-1", "quote": "Backups are kept for 90 days"}]
     # The tool result reaches the model fenced as data, after its own tool call.
     assert seen[0][-2]["role"] == "assistant" and seen[0][-1]["content"].startswith("<tool_result>")
+
+
+@pytest.mark.parametrize("bad", [
+    {"id": "chunk-1", "quote": "kept for 10 years"},              # not in the text
+    {"id": "chunk-9", "quote": "Backups are kept for 90 days"},   # unknown id
+])
+def test_one_invented_citation_voids_the_answer(client, monkeypatch, bad):
+    model_says(monkeypatch, json.dumps({"answer": "90 days, or 10 years.", "citations": [
+        {"id": "chunk-1", "quote": "Backups are kept for 90 days"}, bad]}))
+    out = ask(client, [search_step()]).json()
+    assert out == out | {"action": "answer", "grounded": False, "citations": []}
 
 
 def test_answer_without_real_quote_becomes_not_found(client, monkeypatch):

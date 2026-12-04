@@ -4,6 +4,13 @@
 the request flow, and what has to be built. Written against branch `feat/ai-evidence-review`,
 2026-10-31.*
 
+> **4 Dec 2026:** the separate evidence-review pipeline described below (`evidence-review`
+> function, `evidence_reviews`, `stale_evidence_reviews`, Dify) was merged into Evidence
+> Intelligence and removed. Checks now come from `ai-gateway` (`evidence_check`), and a second
+> person sets the status with `approve_evidence_check()`. The AI service now provides
+> `/v1/extract` (text and OCR for scanned PDFs), `/v1/chunks`, `/v1/embed`, `/v1/rerank` and
+> `/v1/agent/step`. See `AUDIT_FIXES_2026-12-04.md`. Sections about the old pipeline are kept as history.
+
 Today Ask RISYS is **agentic RAG with the tools run on our own server**. Some features below fit
 that loop as new tools. Others should be a fixed workflow with no agent at all, because the steps
 are always the same.

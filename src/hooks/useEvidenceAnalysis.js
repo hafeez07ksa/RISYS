@@ -31,8 +31,9 @@ import { useAuth } from './useAuth'
  * Reads go straight to the tables (RLS: members of the workspace). Asking goes
  * through the ai-gateway edge function, which checks the workspace's AI
  * setting and daily limit, reads as the signed-in person and logs the request.
- * Both are advice: they never change the item, its review, its links or any
- * compliance status.
+ * Both are advice: they never change the item, its review or its links. A
+ * compliance status changes only when a second person approves a check of an
+ * accepted item (approveStatus → approve_evidence_check(), rules in the database).
  * -------------------------------------------------------------------------- */
 
 const ANALYSIS_COLUMNS = 'id, evidence_id, file_path, file_name, status, doc_type, title, summary, summary_lang, doc_language, ' +
@@ -204,9 +205,16 @@ export function useEvidenceIntelligence(evidenceId) {
     setDecisions((list) => [...list.filter((x) => x.check_id !== checkId), ...(d.data || [])])
   }, [])
 
+  // A second person sets the requirement's compliance status from a check. Throws, so the
+  // inline confirmation can show the database's reason (not accepted, measured failing, …).
+  const approveStatus = useCallback(async (checkId) => {
+    const { error } = await supabase.rpc('approve_evidence_check', { p_check: checkId })
+    fail(error)
+  }, [])
+
   return {
     loading, busy, latestAnalysis, latestCheck, decisionsByCheck, latestSuggestion, suggestionDecisions, suggestionFile,
-    analyse, suggest, check, decide, decideSuggestion, setBusy, refetch: fetchAll, checkKey,
+    analyse, suggest, check, decide, decideSuggestion, approveStatus, setBusy, refetch: fetchAll, checkKey,
   }
 }
 

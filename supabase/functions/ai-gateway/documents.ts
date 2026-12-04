@@ -17,6 +17,8 @@ import { encodeBase64 } from 'jsr:@std/encoding@1.0.10/base64'
 import { json, errorResponse, adminClient, requireOrgRole, HttpError, isUuid } from '../_shared/auth.ts'
 import { callRisysAi } from '../_shared/risysAi.ts'
 import { diffVersions } from './diff.ts'
+// Same AI policy and ai_requests log as Ask RISYS and Evidence Intelligence.
+import { enforceAiPolicy, logFailure, logOk, newRun, type Run } from './evidence.ts'
 
 const BUCKET = 'compliance-evidence'
 const MAX_STEPS = 7 // risys-ai forces an answer after 6 tool calls; one spare
@@ -28,7 +30,7 @@ const ALL_ROLES = [...WRITER_ROLES, 'member', 'auditor', 'viewer']
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const digest = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>)
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -53,10 +55,10 @@ async function audit(admin: SupabaseClient, orgId: string, userId: string, actio
 
 // ── ingest ───────────────────────────────────────────────────────────────────
 
-async function ingest(req: Request, body: Record<string, unknown>) {
-  const admin = adminClient()
-  const { user } = await requireOrgRole(req, admin, body.org_id, WRITER_ROLES)
-  const orgId = body.org_id as string
+async function ingest(req: Request, body: Record<string, unknown>, run: Run) {
+  const admin = run.admin
+  const orgId = run.orgId
+  const userId = run.userId!
   const db = userClient(req)
 
   const path = text(body.path, 500)
@@ -64,6 +66,8 @@ async function ingest(req: Request, body: Record<string, unknown>) {
   const fileName = text(body.name, 300) || path.split('/').pop()!
   const title = text(body.title, 300) || fileName.replace(/\.[^.]+$/, '')
   const documentId = isUuid(body.document_id) ? body.document_id : null
+  const framework = text(body.framework, 40) || null
+  const controlId = text(body.control_id, 40) || null
 
   const { data: blob, error: dlError } = await db.storage.from(BUCKET).download(path)
   if (dlError || !blob) throw new HttpError(404, 'The uploaded file could not be read')
@@ -73,11 +77,19 @@ async function ingest(req: Request, body: Record<string, unknown>) {
   // The same bytes as the current version: nothing to do, and no AI call.
   let current = db.from('document_versions').select('id, version_no, sha256, documents!inner(id, title)')
     .eq('org_id', orgId).is('superseded_at', null)
-  current = documentId ? current.eq('document_id', documentId) : current.eq('documents.title', title)
+  // A document is its title within one framework and control: the same file name uploaded
+  // for another control is a different document, not a new version of this one.
+  if (documentId) current = current.eq('document_id', documentId)
+  else {
+    current = current.eq('documents.title', title)
+    current = framework ? current.eq('documents.framework', framework) : current.is('documents.framework', null)
+    current = controlId ? current.eq('documents.control_id', controlId) : current.is('documents.control_id', null)
+  }
   const { data: cur } = await current.maybeSingle()
   if (cur?.sha256 === sha) return json({ version: cur, unchanged: true })
 
   const requestId = crypto.randomUUID()
+  run.log.model_calls = 1
   const { chunks, model } = await callRisysAi('/v1/chunks', {
     request_id: requestId,
     document: { name: fileName, mime_type: text(body.type, 120) || 'application/octet-stream', content_base64: encodeBase64(bytes) },
@@ -85,14 +97,15 @@ async function ingest(req: Request, body: Record<string, unknown>) {
 
   const { data: version, error } = await admin.rpc('add_document_version', {
     p_org: orgId, p_document_id: documentId, p_title: title,
-    p_framework: text(body.framework, 40) || null, p_control_id: text(body.control_id, 40) || null,
-    p_storage_path: path, p_file_name: fileName, p_sha256: sha, p_uploaded_by: user.id,
+    p_framework: framework, p_control_id: controlId,
+    p_storage_path: path, p_file_name: fileName, p_sha256: sha, p_uploaded_by: userId,
     p_embedding_model: model, p_chunks: chunks,
   })
   if (error?.message.includes('Document not found')) throw new HttpError(404, 'That document does not exist in this organisation')
   if (error) throw new Error(`Could not save the document version: ${error.message}`)
 
-  await audit(admin, orgId, user.id, 'document.version_added', version.document_id, title,
+  run.log.model = model || run.log.model
+  await audit(admin, orgId, userId, 'document.version_added', version.document_id, title,
     { version_no: version.version_no, file: fileName, chunks: chunks.length, request_id: requestId })
   return json({ version, unchanged: false })
 }
@@ -145,10 +158,10 @@ async function runTool(db: SupabaseClient, orgId: string, requestId: string, too
   return []
 }
 
-async function ask(req: Request, body: Record<string, unknown>) {
-  const admin = adminClient()
-  const { user } = await requireOrgRole(req, admin, body.org_id, ALL_ROLES)
-  const orgId = body.org_id as string
+async function ask(req: Request, body: Record<string, unknown>, run: Run) {
+  const admin = run.admin
+  const orgId = run.orgId
+  const userId = run.userId!
   const db = userClient(req)
   const question = text(body.question, 2000)
   if (!question) throw new HttpError(400, 'Ask a question')
@@ -163,15 +176,16 @@ async function ask(req: Request, body: Record<string, unknown>) {
     const out = await callRisysAi('/v1/agent/step',
       { request_id: requestId, provider: 'groq', language, question, steps }, requestId)
     tokensIn += out.tokens_in; tokensOut += out.tokens_out; model = out.model
+    run.log.model_calls += 1; run.log.prompt_tokens = tokensIn; run.log.completion_tokens = tokensOut; run.log.model = model
 
     if (out.action === 'answer') {
       const items = new Map(steps.flatMap(s => s.result).map(it => [String(it.id), it]))
       const citations = (out.citations as { id: string; quote: string }[]).map(c => {
-        const it = items.get(c.id) ?? {}
+        const it: Partial<Item> = items.get(c.id) ?? {}
         return { quote: c.quote, document_id: it.document_id ?? null, title: it.title ?? null,
                  version_no: it.version_no ?? null, page: it.page ?? null, section: it.section ?? null }
       })
-      await audit(admin, orgId, user.id, 'ai.ask', null, 'Document assistant', {
+      await audit(admin, orgId, userId, 'ai.ask', null, 'Document assistant', {
         request_id: requestId, model, tokens_in: tokensIn, tokens_out: tokensOut, grounded: out.grounded,
         tools: steps.map(s => s.tool), ms: Date.now() - started,
       })
@@ -184,11 +198,21 @@ async function ask(req: Request, body: Record<string, unknown>) {
 
 /** Document versions (`action: 'ingest'`) and the document assistant (`action: 'ask'`). Routed from index.ts. */
 export async function handleDocuments(req: Request, body: Record<string, unknown>): Promise<Response> {
+  const feature = body.action === 'ask' ? 'document_ask' : 'document_ingest'
+  let run: Run | null = null
   try {
-    if (body.action === 'ingest') return await ingest(req, body)
-    if (body.action === 'ask') return await ask(req, body)
-    throw new HttpError(400, 'Unknown action')
+    if (body.action !== 'ingest' && body.action !== 'ask') throw new HttpError(400, 'Unknown action')
+    const admin = adminClient()
+    const { user, role } = await requireOrgRole(req, admin, body.org_id, body.action === 'ask' ? ALL_ROLES : WRITER_ROLES)
+    // AI is off unless RISYS staff turned it on for this workspace: checked before any file is read.
+    run = newRun({ admin, db: admin, orgId: body.org_id as string, userId: user.id, role, lang: body.language === 'ar' ? 'ar' : 'en' })
+    await enforceAiPolicy(admin, run.orgId, run.log)
+    run.aiAttempted = true
+    const res = body.action === 'ingest' ? await ingest(req, body, run) : await ask(req, body, run)
+    if (run.log.model_calls) await logOk(run, feature) // an unchanged file made no AI call
+    return res
   } catch (err) {
+    if (run) await logFailure(run, feature, err)
     return errorResponse(err, 'ai-gateway')
   }
 }

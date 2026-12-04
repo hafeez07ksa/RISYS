@@ -4,7 +4,7 @@
 # citations whose quote really appears in a tool result.
 import json
 
-from .review import Complete, ask, normalise
+from .llm import Complete, ask, normalise
 from .schemas import TOOL_ARGS, AgentRequest, AgentResponse, Citation
 
 MAX_STEPS = 6
@@ -84,8 +84,12 @@ def step(req: AgentRequest, complete: Complete) -> AgentResponse:
     usage = {"model": model, "tokens_in": tin, "tokens_out": tout}
     if "tool" in reply and len(req.steps) < MAX_STEPS:
         return AgentResponse(action="tool", tool=reply["tool"], args=reply["args"], **usage)
-    citations = verified(reply.get("citations", []), req) if "answer" in reply else []
-    if not citations:  # an answer nothing in the documents backs is not given
+    claimed = reply.get("citations", []) if "answer" in reply else []
+    citations = verified(claimed, req)
+    # Every citation must check out: one invented quote means the answer text cannot be
+    # trusted either, so it is not given. ponytail: citations are checked, the prose
+    # between them is not; per-sentence grounding would need claim extraction.
+    if not citations or len(citations) != len(claimed):
         return AgentResponse(action="answer", answer=NOT_FOUND[req.language], grounded=False, **usage)
     return AgentResponse(action="answer", answer=reply["answer"].strip()[:4000], citations=citations,
                          grounded=True, **usage)

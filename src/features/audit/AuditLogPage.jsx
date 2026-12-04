@@ -62,9 +62,9 @@ const ACTION_META = {
   'control.created':               { label: tx('Control created'),         tone: 'info' },
   'control.updated':               { label: tx('Control updated'),         tone: 'neutral' },
   'compliance.status_set':         { label: tx('Compliance status set'),   tone: 'neutral' },
-  'evidence_review.drafted':       { label: tx('AI evidence review drafted'), tone: 'info' },
-  'evidence_review.approved':      { label: tx('Evidence review approved'),   tone: 'low' },
-  'evidence_review.rejected':      { label: tx('Evidence review rejected'),   tone: 'medium' },
+  'evidence_check.status_approved': { label: tx('Status set from a RISYS check'), tone: 'low' },
+  'document.version_added':        { label: tx('Document version added'),  tone: 'info' },
+  'ai.ask':                        { label: tx('Document assistant used'), tone: 'info' },
 }
 
 /* A raw key like `incident.deleted` leaking into the UI — visible in the
@@ -92,6 +92,8 @@ const ENTITY_META = {
   finding:    { label: tx('Finding'),   icon: FileWarning,   route: () => '/app/findings' },
   control:    { label: tx('Control'),   icon: CheckSquare2,  route: (id) => `/app/controls/${id}` },
   compliance: { label: tx('Compliance'),icon: ScrollText,    route: () => '/app/compliance' },
+  evidence_check: { label: tx('Evidence'), icon: ScrollText, route: () => '/app/evidence' },
+  document:   { label: tx('Document'),  icon: ScrollText,    route: () => '/app/compliance' },
 }
 
 const ENTITY_FILTERS = ['risk', 'incident', 'task', 'member', 'connector', 'finding']

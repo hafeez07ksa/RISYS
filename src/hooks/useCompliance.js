@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { callEdgeFunction } from '@/lib/functions'
 import { useAuth } from './useAuth'
+import { useAiSettings } from './useAskRisys'
+import { ASK_RISYS_ENABLED } from '@/lib/env'
 import { localISO } from '@/lib/manualCompliance'
 import { tx, localizeRow } from '@/lib/i18n'
 import { cccProfile, scopeCccRequirements } from '@/data/cccAutomation'
@@ -311,6 +313,7 @@ const EVIDENCE_BUCKET = 'compliance-evidence'
 
 export function useComplianceEvidence(frameworkId, requirementId) {
   const { organization, user } = useAuth()
+  const { enabled: aiOn } = useAiSettings(ASK_RISYS_ENABLED ? organization?.id : null)
   const [history, setHistory] = useState([])
   const [loadedKey, setLoadedKey] = useState(null)
   const [migrated, setMigrated] = useState(true)
@@ -343,7 +346,8 @@ export function useComplianceEvidence(frameworkId, requirementId) {
     // Register the upload as a new version of its document (same file name = same document),
     // so the assistant can search it and earlier approvals can be flagged. Best effort: the
     // upload itself has succeeded either way.
-    if (index) {
+    // Only where AI is on for the workspace: indexing sends the file to the AI service.
+    if (index && ASK_RISYS_ENABLED && aiOn) {
       callEdgeFunction('ai-gateway', {
         action: 'ingest', org_id: organization.id, path, name: file.name, type: file.type || null,
         framework: frameworkId, control_id: requirementId,
@@ -418,60 +422,6 @@ export function useComplianceEvidence(frameworkId, requirementId) {
     comply,
     refetch: fetchEvidence,
   }
-}
-
-// ── HOOK: AI evidence reviews for a requirement ───────────────────────────────
-//
-// The edge function writes a DRAFT review; it never touches the status. A
-// compliance writer then approves (status + evidence + audit, in one database
-// function) or rejects with a comment. Reviews are read-only to everyone else.
-export function useEvidenceReviews(frameworkId, requirementId) {
-  const { organization } = useAuth()
-  const [reviews, setReviews] = useState([])
-  const [stale, setStale] = useState({})
-  const [migrated, setMigrated] = useState(true)
-
-  const fetchReviews = useCallback(async () => {
-    if (!organization?.id || !frameworkId || !requirementId) return
-    const { data, error } = await supabase
-      .from('evidence_reviews')
-      .select('*')
-      .eq('org_id', organization.id)
-      .eq('framework', frameworkId)
-      .eq('requirement_id', requirementId)
-      .order('created_at', { ascending: false })
-      .limit(10)
-    setMigrated(!error)
-    setReviews(error ? [] : (data || []))
-    // Approvals whose document has a newer version since: a prompt to review again.
-    const { data: staleRows } = await supabase
-      .from('stale_evidence_reviews')
-      .select('*')
-      .eq('org_id', organization.id)
-      .eq('framework', frameworkId)
-      .eq('requirement_id', requirementId)
-    setStale(Object.fromEntries((staleRows || []).map(r => [r.review_id, r])))
-  }, [organization?.id, frameworkId, requirementId])
-
-  useEffect(() => { fetchReviews() }, [fetchReviews])
-
-  const startReview = async (file, context) => {
-    const { review } = await callEdgeFunction('evidence-review', {
-      org_id: organization.id, framework: frameworkId, requirement_id: requirementId, file, context,
-    })
-    await fetchReviews()
-    return review
-  }
-
-  const decide = async (reviewId, decision, { comment, nextReview } = {}) => {
-    const { error } = await supabase.rpc('decide_evidence_review', {
-      p_review_id: reviewId, p_decision: decision, p_comment: comment || null, p_next_review: nextReview || null,
-    })
-    if (error) throw new Error(error.message)
-    await fetchReviews()
-  }
-
-  return { reviews, stale, migrated, startReview, decide, refetch: fetchReviews }
 }
 
 // ── HOOK: documents filed against a requirement, with every version ──────────

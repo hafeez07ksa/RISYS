@@ -70,8 +70,9 @@ export function json(body: unknown, status = 200): Response {
 
 export function errorResponse(err: unknown, tag: string): Response {
   if (err instanceof HttpError) return json({ error: err.message }, err.status)
+  // Unexpected errors can carry database or provider detail: log it, never send it.
   console.error(`[${tag}]`, (err as Error)?.message ?? err)
-  return json({ error: (err as Error)?.message || 'Internal server error' }, 500)
+  return json({ error: 'Something went wrong on the server. Try again, or contact support if it continues.' }, 500)
 }
 
 export function adminClient(): SupabaseClient {
@@ -217,7 +218,8 @@ export async function verifyHs256Jwt(token: string, secret: string): Promise<Rec
     if (!ok) return null
     const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(p)))
     const now = Math.floor(Date.now() / 1000)
-    if (typeof payload.exp === 'number' && payload.exp < now - 60) return null
+    // A token without an expiry could be replayed for ever: refuse it.
+    if (typeof payload.exp !== 'number' || payload.exp < now - 60) return null
     if (typeof payload.nbf === 'number' && payload.nbf > now + 60) return null
     return payload
   } catch {

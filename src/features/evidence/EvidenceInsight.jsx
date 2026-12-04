@@ -9,7 +9,8 @@ import { Section, ErrorText, personName } from '@/features/audits/parts'
 import { AskMark, relTime } from '@/features/ask/askParts'
 import { useEvidenceIntelligence } from '@/hooks/useEvidenceAnalysis'
 import { useEvidenceItemJobs, queueEvidenceAi, LIVE } from '@/hooks/useEvidenceAiJobs'
-import { FRAMEWORK_SHORT } from '@/hooks/useCompliance'
+import { FRAMEWORK_SHORT, STATUS_CONFIG } from '@/hooks/useCompliance'
+import { InlineConfirm } from '@/components/ui/InlineConfirm'
 import { tx, language } from '@/lib/i18n'
 import { VerdictChip, ConditionCount, MappedByRisys } from './verdicts'
 
@@ -62,7 +63,7 @@ const UNREADABLE = {
   corrupt: ['The file could not be opened.', 'It may be damaged. Try saving it again and uploading the new copy.'],
 }
 
-const METHOD_LABELS = { pdf_text: 'PDF', docx: 'Word document', xlsx: 'Excel workbook', text: 'Text file', vision: 'Image' }
+const METHOD_LABELS = { pdf_text: 'PDF', docx: 'Word document', xlsx: 'Excel workbook', text: 'Text file', vision: 'Image', ocr: 'Scanned PDF (OCR)' }
 const SIGNED_LABELS = { yes: 'Signed', no: 'Not signed', unclear: 'Signature unclear' }
 
 const CONDITION = {
@@ -75,7 +76,7 @@ const CONDITION = {
 const SOURCE_LABELS = { nca: 'NCA expected deliverable', risys: 'RISYS evidence guide', control: 'Control text' }
 
 /* ── Section ──────────────────────────────────────────────────────────────── */
-export function EvidenceInsight({ item, members, requirements = [], canAnalyse, canReview, canLink, onLink, onLinksChanged }) {
+export function EvidenceInsight({ item, members, requirements = [], canAnalyse, canReview, canLink, canApproveStatus, me, onLink, onLinksChanged }) {
   const files = (item?.files || []).filter((f) => f?.path)
   const ei = useEvidenceIntelligence(item?.id)
   const refresh = () => { ei.refetch(); onLinksChanged?.() }
@@ -116,7 +117,8 @@ export function EvidenceInsight({ item, members, requirements = [], canAnalyse, 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {files.map((f) => (
           <FileCard key={f.path} file={f} ei={ei} job={jobs.latest[f.path]} members={members} requirements={requirements} reqLinks={reqLinks}
-            canAnalyse={canAnalyse} canReview={canReview} canLink={canLink}
+            canAnalyse={canAnalyse} canReview={canReview} canLink={canLink} canApproveStatus={canApproveStatus} me={me}
+            onApproveStatus={ei.approveStatus}
             onRead={run(async () => { await ei.analyse(f.path); refresh(); jobs.refetch() })}
             onSuggest={run(async () => { await ei.suggest(f.path); refresh(); jobs.refetch() })}
             onLinkSuggestion={run(async (sug, it) => linkOne(f.path, sug, it))}
@@ -127,7 +129,7 @@ export function EvidenceInsight({ item, members, requirements = [], canAnalyse, 
         ))}
       </div>
       <p style={{ margin: '14px 0 0', fontSize: 'var(--t-meta)', color: 'var(--text-3)' }}>
-        {tx('RISYS shows a fact, a strong match or a met condition only when its exact words were found in the file. It never accepts evidence or changes a compliance status.')}
+        {tx('RISYS shows a fact, a strong match or a met condition only when its exact words were found in the file. It never accepts evidence. A compliance status changes only when a second person approves a check of accepted evidence.')}
       </p>
     </Section>
   )
@@ -141,7 +143,7 @@ function fileState(a) {
   return n ? { label: 'Needs attention', tone: 'medium', count: n } : { label: 'Looks good', tone: 'low' }
 }
 
-function FileCard({ file, ei, job, members, requirements, reqLinks, canAnalyse, canReview, canLink, onRead, onSuggest, onLinkSuggestion, onLinkAll, onDecideSuggestion, onCheck, onDecide }) {
+function FileCard({ file, ei, job, members, requirements, reqLinks, canAnalyse, canReview, canLink, canApproveStatus, me, onApproveStatus, onRead, onSuggest, onLinkSuggestion, onLinkAll, onDecideSuggestion, onCheck, onDecide }) {
   const a = ei.latestAnalysis[file.path]
   const bg = job && LIVE.includes(job.status) ? job : null
   const reading = ei.busy === `read:${file.path}` || (bg && bg.step === 'read')
@@ -181,7 +183,8 @@ function FileCard({ file, ei, job, members, requirements, reqLinks, canAnalyse, 
 
       {a?.status !== 'unreadable' && (
         <ChecksBlock file={file} a={a} ei={ei} job={bg} members={members} requirements={requirements} reqLinks={reqLinks}
-          canAnalyse={canAnalyse} canReview={canReview} proof={proof} onCheck={onCheck} onDecide={onDecide} />
+          canAnalyse={canAnalyse} canReview={canReview} canApproveStatus={canApproveStatus} me={me} onApproveStatus={onApproveStatus}
+          proof={proof} onCheck={onCheck} onDecide={onDecide} />
       )}
     </div>
   )
@@ -393,7 +396,7 @@ function SuggestionsBlock({ file, sug, decisions, reqLinks, busy, background, di
 }
 
 /* ── Phase 2: checks against linked requirements ──────────────────────────── */
-function ChecksBlock({ file, a, ei, job, members, requirements, reqLinks: allLinks, canAnalyse, canReview, proof, onCheck, onDecide }) {
+function ChecksBlock({ file, a, ei, job, members, requirements, reqLinks: allLinks, canAnalyse, canReview, canApproveStatus, me, onApproveStatus, proof, onCheck, onDecide }) {
   // RISYS mappings belong to the file they came from; a person's link covers every file of the item.
   const reqLinks = allLinks.filter((l) => {
     if (!l.mapped_by_ai || !l.ai_suggestion_id) return true
@@ -421,7 +424,7 @@ function ChecksBlock({ file, a, ei, job, members, requirements, reqLinks: allLin
             return (
               <CheckRow key={l.id} link={l} req={req} c={ei.latestCheck[key]} decisions={ei.decisionsByCheck}
                 busy={ei.busy === `check:${key}` || (job?.step === 'check' && !ei.latestCheck[key])} disabled={!!ei.busy || !!job} canRun={canAnalyse && a?.status !== 'unreadable'}
-                canReview={canReview} members={members} proof={proof}
+                canReview={canReview} canApproveStatus={canApproveStatus} me={me} onApproveStatus={onApproveStatus} members={members} proof={proof}
                 onCheck={() => onCheck(l.framework, l.requirement_id)} onDecide={onDecide} />
             )
           })}
@@ -431,8 +434,11 @@ function ChecksBlock({ file, a, ei, job, members, requirements, reqLinks: allLin
   )
 }
 
-function CheckRow({ link, req, c, decisions, busy, disabled, canRun, canReview, members, proof, onCheck, onDecide }) {
+function CheckRow({ link, req, c, decisions, busy, disabled, canRun, canReview, canApproveStatus, me, onApproveStatus, members, proof, onCheck, onDecide }) {
   const [open, setOpen] = useState(false)
+  // The database decides; this only hides the action where it would certainly be refused.
+  const disputed = Object.values(decisions[c?.id] || {}).some((d) => d.decision === 'disagree')
+  const canApprove = canApproveStatus && c && c.requested_by !== me && STATUS_FROM_VERDICT[c.verdict] && !disputed
   const short = FRAMEWORK_SHORT[link.framework] || link.framework
   return (
     <div style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg)' }}>
@@ -458,12 +464,13 @@ function CheckRow({ link, req, c, decisions, busy, disabled, canRun, canReview, 
           </button>
         )}
       </div>
-      {c && open && <CheckDetail c={c} decisions={decisions[c.id] || {}} canReview={canReview} members={members} proof={proof} onDecide={onDecide} />}
+      {c && open && <CheckDetail c={c} decisions={decisions[c.id] || {}} canReview={canReview} members={members} proof={proof} onDecide={onDecide}
+        onApprove={canApprove ? onApproveStatus : null} />}
     </div>
   )
 }
 
-function CheckDetail({ c, decisions, canReview, members, proof, onDecide }) {
+function CheckDetail({ c, decisions, canReview, members, proof, onDecide, onApprove }) {
   const downgraded = (c.meta?.downgraded || []).length
   return (
     <div style={{ borderTop: '1px solid var(--border)', padding: '10px 12px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -485,11 +492,40 @@ function CheckDetail({ c, decisions, canReview, members, proof, onDecide }) {
         </div>
       )}
 
+      {onApprove && <ApproveStatus c={c} onApprove={onApprove} />}
+
       <Footer parts={[
         `${tx('Checked')} ${relTime(c.created_at)} · ${personName(members, c.requested_by)}`,
         downgraded === 1 ? tx('1 condition set to “Not in this file” because its words were not found') : null,
         downgraded > 1 ? `${downgraded} ${tx('conditions set to “Not in this file” because their words were not found')}` : null,
       ]} />
+    </div>
+  )
+}
+
+/* ── A second person turns a check of accepted evidence into the compliance status ── */
+const STATUS_FROM_VERDICT = { supports: 'compliant', partly: 'partial', does_not_support: 'not_compliant' }
+
+function ApproveStatus({ c, onApprove }) {
+  const [done, setDone] = useState(false)
+  const label = STATUS_CONFIG[STATUS_FROM_VERDICT[c.verdict]]?.label
+  if (done) {
+    return (
+      <p className="flex items-center" style={{ gap: 6, margin: 0, fontSize: 'var(--t-sm)', color: 'var(--text-2)' }}>
+        <CheckCircle2 size={14} style={{ color: '#166534' }} /> {tx('Compliance status set to')} {label}.
+      </p>
+    )
+  }
+  return (
+    <div className="flex items-center" style={{ gap: 10, flexWrap: 'wrap', background: 'var(--surface)', borderRadius: 8, padding: '8px 12px' }}>
+      <span style={{ flex: '1 1 240px', fontSize: 'var(--t-sm)', color: 'var(--text-2)' }}>
+        {tx('As the second reviewer, you can set this requirement’s compliance status from this check:')} <strong>{label}</strong>
+      </span>
+      <InlineConfirm tone="neutral" triggerClassName="btn-secondary" confirmLabel={tx('Approve')}
+        message={`${tx('Set the compliance status to')} ${label}?`}
+        onConfirm={async () => { await onApprove(c.id); setDone(true) }}>
+        {tx('Approve status')}
+      </InlineConfirm>
     </div>
   )
 }

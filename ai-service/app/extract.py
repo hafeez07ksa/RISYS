@@ -39,7 +39,7 @@ def _pdf(data: bytes) -> list[tuple[int | None, str]]:
     except pdfium.PdfiumError:
         raise ServiceError(422, "unreadable_document", "The PDF could not be opened")
     if len(pdf) > MAX_PAGES:
-        raise ServiceError(413, "too_many_pages", f"At most {MAX_PAGES} pages per review")
+        raise ServiceError(413, "too_many_pages", f"At most {MAX_PAGES} pages per document")
     pages = []
     for i, page in enumerate(pdf, start=1):
         text = page.get_textpage().get_text_range()

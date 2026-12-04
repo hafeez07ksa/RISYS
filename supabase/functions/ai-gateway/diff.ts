@@ -2,7 +2,7 @@
 // Chunk boundaries move when text is inserted, so whole chunks are not compared: their lines are.
 
 export interface ChunkRow { id: string; page: number | null; section?: string | null; text: string }
-export interface Change {
+export type Change = {
   id: string; change: 'added' | 'removed'; version_no: number; page: number | null; section: string | null; text: string
 }
 
