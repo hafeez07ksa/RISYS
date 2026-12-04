@@ -39,3 +39,11 @@ verify_jwt = true
 
 [functions.m365-debug]
 verify_jwt = true
+
+# AI evidence review: risk-manager check in code; it only ever writes a draft.
+[functions.evidence-review]
+verify_jwt = true
+
+# AI gateway: document versions (ingest) and the document assistant (ask). Role checks in code.
+[functions.ai-gateway]
+verify_jwt = true

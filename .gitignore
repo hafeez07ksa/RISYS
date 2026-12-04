@@ -18,3 +18,10 @@ dist/
 .env.console
 .env.development.local
 .env.*.local
+ai-service/.venv/
+
+# ai-service
+.venv/
+__pycache__/
+.pytest_cache/
+    

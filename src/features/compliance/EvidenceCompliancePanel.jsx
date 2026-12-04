@@ -438,7 +438,7 @@ export function EvidenceCompliancePanel({
         )}
 
         {!canManage && migrated && (
-          <p style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)', margin: '0 0 12px' }}>{tx('Only risk managers and admins can submit evidence for a control.')}</p>
+          <p style={{ fontSize: 'var(--t-meta)', color: 'var(--text-3)', margin: '0 0 12px' }}>{tx('Only compliance officers, risk managers and admins can submit evidence for a control.')}</p>
         )}
 
         <div aria-hidden style={{ height: 5, borderRadius: 99, background: 'var(--surface-2)', overflow: 'hidden' }}>

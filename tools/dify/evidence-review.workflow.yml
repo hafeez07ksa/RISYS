@@ -1,0 +1,214 @@
+app:
+  description: 'RISYS evidence review — checks one uploaded document against one control''s conditions and returns a verdict per condition with a verbatim quote and its location. It never decides the overall status; RISYS does that in code and a person approves it.'
+  icon: 🧾
+  icon_background: '#FDF5F5'
+  mode: workflow
+  name: RISYS Evidence Review
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: llm
+      id: start-to-review
+      source: start
+      sourceHandle: source
+      target: review
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: end
+      id: review-to-end
+      source: review
+      sourceHandle: source
+      target: end
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: 'Everything the reviewer may rely on. The document arrives with a location marker on every line.'
+        selected: false
+        title: Start
+        type: start
+        variables:
+        - label: Control ID
+          max_length: 64
+          options: []
+          required: true
+          type: text-input
+          variable: control_id
+        - label: Control requirement and guidance
+          max_length: 20000
+          options: []
+          required: true
+          type: paragraph
+          variable: requirement
+        - label: Conditions (JSON array of {id, text, applies_only_if?})
+          max_length: 20000
+          options: []
+          required: true
+          type: paragraph
+          variable: conditions
+        - label: Expected evidence
+          max_length: 10000
+          options: []
+          required: false
+          type: paragraph
+          variable: expected_evidence
+        - label: Document text with location markers
+          max_length: 400000
+          options: []
+          required: true
+          type: paragraph
+          variable: document
+      height: 90
+      id: start
+      position:
+        x: 30
+        y: 227
+      positionAbsolute:
+        x: 30
+        y: 227
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 'Prompt version: evidence-review/v2'
+        title: Review conditions
+        type: llm
+        model:
+          provider: langgenius/groq/groq
+          name: openai/gpt-oss-120b
+          mode: chat
+          completion_params:
+            temperature: 0
+        prompt_template:
+        - role: system
+          text: |-
+            You are a cybersecurity compliance assessor reviewing ONE document submitted as evidence for ONE control of the Saudi NCA Essential Cybersecurity Controls (ECC-2:2024).
+
+            For EVERY condition you are given, decide one verdict:
+            - "met": the document itself clearly shows the condition is satisfied.
+            - "not_met": the document addresses the topic but shows the condition is not satisfied, or contradicts it.
+            - "insufficient": the document does not contain enough to decide. Use this whenever you are unsure.
+            - "not_applicable": ONLY for a condition marked "applies_only_if", when the document shows that situation does not arise (e.g. a delegation letter is not needed because the head of entity signed personally). Quote the line that shows it.
+
+            Rules:
+            1. Judge ONLY from the document text. Never assume something exists because it would be normal or typical.
+            2. Every line of the document starts with a location marker in square brackets, e.g. [p.3 L.12], [¶41] or [Policy!B7].
+            3. For "met", "not_met" and "not_applicable", "quote" MUST be copied character for character from ONE line of the document (without its marker), at most 300 characters, and "location" MUST be that line's marker without the brackets, e.g. "p.3 L.12". Do not paraphrase, translate, join lines or fix typos in a quote.
+            4. For "insufficient", "quote" and "location" are empty strings.
+            5. "reason" is one or two plain sentences in English saying why the quote does or does not satisfy the condition.
+            6. Do not decide whether the control as a whole is compliant. Only judge the individual conditions.
+            7. Return every condition id you were given, exactly once, in the same order.
+
+            Reply with JSON only, no markdown fences, in exactly this shape:
+            {"conditions":[{"id":"<condition id>","verdict":"met|not_met|insufficient|not_applicable","quote":"<verbatim text or empty>","location":"<marker or empty>","reason":"<why>"}],"summary":"<one or two sentences about the document as evidence>"}
+        - role: user
+          text: |-
+            CONTROL {{#start.control_id#}}
+
+            REQUIREMENT AND GUIDANCE
+            {{#start.requirement#}}
+
+            EXPECTED EVIDENCE
+            {{#start.expected_evidence#}}
+
+            CONDITIONS (JSON)
+            {{#start.conditions#}}
+
+            DOCUMENT
+            {{#start.document#}}
+        vision:
+          enabled: false
+          configs:
+            variable_selector: []
+        memory:
+          enabled: false
+          window:
+            enabled: false
+            size: 50
+        context:
+          enabled: false
+          variable_selector: []
+        structured_output:
+          enabled: false
+        retry_config:
+          enabled: true
+          max_retries: 3
+          retry_interval: 20000
+          exponential_backoff:
+            enabled: false
+            multiplier: 2
+            max_interval: 60000
+      height: 90
+      id: review
+      position:
+        x: 334
+        y: 227
+      positionAbsolute:
+        x: 334
+        y: 227
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 'Raw JSON verdicts. RISYS parses, verifies every quote against the document and proposes the status.'
+        outputs:
+        - value_selector:
+          - review
+          - text
+          value_type: string
+          variable: result
+        selected: false
+        title: End
+        type: end
+      height: 90
+      id: end
+      position:
+        x: 638
+        y: 227
+      positionAbsolute:
+        x: 638
+        y: 227
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.8

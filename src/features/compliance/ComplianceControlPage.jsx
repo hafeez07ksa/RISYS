@@ -17,8 +17,11 @@ import {
 } from '@/hooks/useCompliance'
 import { ControlMapper } from './ComplianceFrameworkPage'
 import { EvidenceCompliancePanel } from './EvidenceCompliancePanel'
+import { AiEvidenceReviewPanel } from './AiEvidenceReviewPanel'
+import { DocumentVersionsPanel } from './DocumentVersionsPanel'
 import { AUTOMATION_META, automationClassFor, mainControlId } from '@/data/eccAutomation'
 import { evidenceRequirementFor } from '@/data/eccEvidenceRequirements'
+import { buildReviewContext } from '@/lib/evidenceReview'
 import { tx, appLocale } from '@/lib/i18n'
 
 const GUIDE_SECTIONS = [
@@ -228,7 +231,8 @@ function RailEmpty({ children }) {
 export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOpenControl }) {
   const fw = getFramework(frameworkId)
   const perms = usePermissions()
-  const canManage = perms.isManager || perms.isAdmin
+  // The compliance writer tier — what the compliance_statuses, compliance_evidence and mapping policies allow.
+  const canManage = perms.isComplianceWriter
 
   const { requirements, loading: reqLoading } = useFrameworkRequirements(frameworkId)
   const { statuses, setStatus, refetch: refetchStatuses } = useComplianceStatuses(frameworkId)
@@ -301,6 +305,11 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
   const measuredBlocker = evidence?.mode === 'semi' && hasAutomatedResult(auto)
     && ['not_compliant', 'partial'].includes(auto.automated_status)
     ? `The connector measures this control as ${STATUS_CONFIG[auto.automated_status]?.label}. Resolve what it reports before complying.`
+    : null
+  // What an AI evidence review checks an uploaded document against: the same checklist a person would complete.
+  // Only generic NCA content comes from here; the organisation's own expected evidence is added server-side.
+  const reviewContext = evidence && evidence.mode !== 'attestation'
+    ? buildReviewContext({ controlText: req?.[textKey], guideEntry, def: evidence.def })
     : null
   // Manual and semi-automated controls reach Compliant only through the evidenced Comply flow.
   const statusOptions = ['manual', 'semi'].includes(evidence?.mode) ? STATUS_OPTIONS.filter(o => o.value !== 'compliant') : STATUS_OPTIONS
@@ -497,6 +506,25 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                 canManage={canManage}
                 measuredBlocker={measuredBlocker}
                 onComplied={refetchStatuses}
+              />
+            )}
+
+            <DocumentVersionsPanel
+              key={`documents:${requirementId}`}
+              frameworkId={frameworkId}
+              requirementId={requirementId}
+              canManage={canManage}
+            />
+
+            {reviewContext && (
+              <AiEvidenceReviewPanel
+                key={`ai-review:${requirementId}`}
+                frameworkId={frameworkId}
+                requirementId={requirementId}
+                context={reviewContext}
+                canManage={canManage}
+                blocker={measuredBlocker}
+                onDecided={refetchStatuses}
               />
             )}
 
@@ -790,6 +818,10 @@ export function ComplianceControlPage({ frameworkId, requirementId, onBack, onOp
                 {statusOptions.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
+                {/* Compliant is reached only through evidence here, so it is shown but cannot be picked. */}
+                {statusRow?.status === 'compliant' && !statusOptions.some(o => o.value === 'compliant') && (
+                  <option value="compliant" disabled>{tx('Compliant — set by evidence')}</option>
+                )}
               </SelectField>
 
               {conflict && (
