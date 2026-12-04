@@ -1,0 +1,6 @@
+# The image takes app/ and requirements.txt only; keep the rest (and secrets) out of the build context.
+.env
+.venv
+tests
+**/__pycache__
+.pytest_cache

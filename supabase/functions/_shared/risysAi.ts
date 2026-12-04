@@ -1,6 +1,6 @@
 // Calls the private risys-ai service (ai-service/). It has no database access:
 // edge functions read and write Postgres, and send it only what the AI needs.
-// Secrets: RISYS_AI_URL (e.g. http://risys-ai:8090), RISYS_AI_SECRET.
+// Secrets: RISYS_AI_URL (e.g. http://risys-ai-service:8090), RISYS_AI_SECRET.
 import { HttpError } from './auth.ts'
 
 const RISYS_AI_URL = (Deno.env.get('RISYS_AI_URL') ?? '').replace(/\/+$/, '')

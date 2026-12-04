@@ -1,0 +1,43 @@
+# RISYS on your machine, all in Docker.
+#
+#   npx supabase start                                                 database, API, auth, storage, edge functions
+#   docker compose --env-file .env.localstack.local up -d --build      AI service + web app (http://localhost:8080)
+#
+# | Service    | Image                  | Container         | Reached at                               |
+# |------------|------------------------|-------------------|------------------------------------------|
+# | ai-service | risys-ai-service:local | risys-ai-service  | http://risys-ai-service:8090 (no port)   |
+# | web        | risys-web:local        | risys-web         | http://localhost:8080                    |
+#
+# The --env-file supplies VITE_SUPABASE_ANON_KEY for the web build (the root .env holds placeholders).
+# Both join the Supabase stack's network, so the edge functions reach the AI service by its
+# container name (RISYS_AI_URL in supabase/functions/.env). The AI service publishes no port,
+# as on OCI. The browser talks to the API at http://127.0.0.1:54321, as with `npm run dev`.
+name: risys
+
+services:
+  ai-service:
+    build: ./ai-service
+    image: risys-ai-service:local
+    container_name: risys-ai-service
+    env_file: ./ai-service/.env
+    restart: unless-stopped
+    networks: [supabase]
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/docker/web.Dockerfile
+      args:
+        VITE_SUPABASE_URL: http://127.0.0.1:54321
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?run with --env-file .env.localstack.local}
+        VITE_ASK_RISYS: "true"
+    image: risys-web:local
+    container_name: risys-web
+    ports: ["8080:80"]
+    restart: unless-stopped
+    networks: [supabase]
+
+networks:
+  supabase:
+    external: true
+    name: supabase_network_cfyjfmlhquyxgwrekswe  # supabase_network_<project_id in supabase/config.toml>

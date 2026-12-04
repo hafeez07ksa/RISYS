@@ -205,6 +205,6 @@ git commit -m "feat: one AI evidence system; audit fixes 4 Dec"
    - Confirm the Documents panel is hidden where AI is off.
 6. **OCI move day:**
    - Copy the whole `ai-gateway` folder (it now includes `documents.ts`, `diff.ts`).
-   - Run `ai-service` in Docker on the edge-functions network.
-   - Set `RISYS_AI_URL=http://risys-ai:8090` and `RISYS_AI_SECRET` for the functions, and `RISYS_AI_SECRET` and `GROQ_API_KEY` for the container.
+   - Run `ai-service` in Docker on the edge-functions network as container `risys-ai-service` (see `docker-compose.yml`, which does the same locally).
+   - Set `RISYS_AI_URL=http://risys-ai-service:8090` and `RISYS_AI_SECRET` for the functions, and `RISYS_AI_SECRET` and `GROQ_API_KEY` for the container.
    - Check free memory first.

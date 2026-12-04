@@ -18,7 +18,7 @@ AutoTokenizer.from_pretrained('intfloat/multilingual-e5-large')"
 ENV HF_HUB_OFFLINE=1
 COPY app app
 USER nobody
-# No published port: in Docker Compose only the edge-functions container reaches http://risys-ai:8090.
+# No published port: in Docker Compose only the edge-functions container reaches http://risys-ai-service:8090.
 EXPOSE 8090
 HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8090", "--no-server-header"]
