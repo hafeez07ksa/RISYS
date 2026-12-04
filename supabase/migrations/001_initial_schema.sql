@@ -68,7 +68,7 @@ $$;
 
 -- organizations: members can read their own org
 create policy "org_select" on organizations
-  for select using (id in (select auth.user_org_ids()));
+  for select using (id in (select public.user_org_ids()));
 
 -- organizations: any authenticated user can insert (for org creation)
 create policy "org_insert" on organizations
@@ -85,7 +85,7 @@ create policy "org_update" on organizations
 
 -- organization_members: members can read their own org's members
 create policy "members_select" on organization_members
-  for select using (org_id in (select auth.user_org_ids()));
+  for select using (org_id in (select public.user_org_ids()));
 
 -- organization_members: any authenticated user can insert (for self-join on org creation)
 create policy "members_insert" on organization_members
@@ -102,19 +102,19 @@ create policy "members_update" on organization_members
 
 -- org_connectors: members can read their org's connectors
 create policy "connectors_select" on org_connectors
-  for select using (org_id in (select auth.user_org_ids()));
+  for select using (org_id in (select public.user_org_ids()));
 
 -- org_connectors: members can insert/upsert connectors for their org
 create policy "connectors_insert" on org_connectors
-  for insert with check (org_id in (select auth.user_org_ids()));
+  for insert with check (org_id in (select public.user_org_ids()));
 
 -- org_connectors: members can update (e.g. refresh tokens)
 create policy "connectors_update" on org_connectors
-  for update using (org_id in (select auth.user_org_ids()));
+  for update using (org_id in (select public.user_org_ids()));
 
 -- org_connectors: members can delete (disconnect)
 create policy "connectors_delete" on org_connectors
-  for delete using (org_id in (select auth.user_org_ids()));
+  for delete using (org_id in (select public.user_org_ids()));
 
 -- ============================================================
 -- updated_at trigger
